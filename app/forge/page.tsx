@@ -18,7 +18,7 @@ import Badge from '@/components/ui/Badge';
 import Alert from '@/components/ui/Alert';
 import Collapsible from '@/components/ui/Collapsible';
 import PromptPanel from '@/components/ui/PromptPanel';
-import { recommendDialect, applyUserDialectOverride, type DialectChoice, type DialectType } from '@/lib/domain/dialect';
+import { recommendDialect, applyUserDialectOverride as _applyUserDialectOverride, type DialectChoice, type DialectType } from '@/lib/domain/dialect';
 import type { ScopingBriefData } from '@/lib/schemas/scoping.schema';
 import type { CompiledPromptPackageData } from '@/lib/schemas/compiledPrompt.schema';
 
@@ -55,8 +55,7 @@ export default function ForgePage() {
   const [brief, setBrief] = useState<ScopingBriefData | null>(null);
   const [scopeMeta, setScopeMeta] = useState<ScopeMeta | null>(null);
   const [dialectChoice, setDialectChoice] = useState<DialectChoice | null>(null);
-  const [overrideSelected, setOverrideSelected] = useState<DialectType>('pipeline_instruction');
-  const [showOverride, setShowOverride] = useState(false);
+  const [selectedDialect, setSelectedDialect] = useState<DialectType>('pipeline_instruction');
   const [compiled, setCompiled] = useState<CompiledPromptPackageData | null>(null);
   const [compileDiagnostics, setCompileDiagnostics] = useState<ForgeDiagnostics | null>(null);
   const [error, setError] = useState<ForgeError | null>(null);
@@ -96,6 +95,7 @@ export default function ForgePage() {
     if (!brief) return;
     const choice = recommendDialect(brief);
     setDialectChoice(choice);
+    setSelectedDialect(choice.selected);
     sessionStorage.setItem('metaforge_dialect', JSON.stringify(choice));
     setStep('dialect');
   }
@@ -145,14 +145,17 @@ export default function ForgePage() {
     }
   }
 
-  function handleOverrideCompile() {
-    if (!brief) return;
-    const choice = applyUserDialectOverride(
-      dialectChoice ?? recommendDialect(brief),
-      overrideSelected
-    );
-    setDialectChoice(choice);
-    sessionStorage.setItem('metaforge_dialect', JSON.stringify(choice));
+  function handleCompile() {
+    if (!brief || !dialectChoice) return;
+    // Build final choice: if user changed the bubble selection, record it as an override
+    let choice: DialectChoice;
+    if (selectedDialect === dialectChoice.selected) {
+      choice = dialectChoice;
+    } else {
+      choice = _applyUserDialectOverride(dialectChoice, selectedDialect);
+      setDialectChoice(choice);
+      sessionStorage.setItem('metaforge_dialect', JSON.stringify(choice));
+    }
     runCompile(choice);
   }
 
@@ -320,59 +323,74 @@ export default function ForgePage() {
 
               <div className="flex justify-between pt-2">
                 <Button variant="ghost" onClick={startOver}>← Start Over</Button>
-                <Button variant="primary" onClick={acceptDialect}>Continue to Dialect →</Button>
+                <Button variant="primary" onClick={acceptDialect}>Continue to Prompt Type →</Button>
               </div>
             </section>
           )}
 
-          {/* ── STEP 2: Dialect ── */}
+          {/* ── STEP 2: Prompt Type ── */}
           {step === 'dialect' && dialectChoice && (
             <section className="space-y-6">
               <div>
-                <h1 className="text-2xl font-bold text-ink mb-1">Dialect</h1>
-                <p className="text-sm text-ink-secondary">Choose the prompt style. You can override the recommendation.</p>
-              </div>
-
-              <div className="bg-surface border border-border-soft rounded-lg p-5 space-y-3">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-xs font-semibold text-ink-secondary uppercase tracking-wide">Recommendation:</span>
-                  <span className="text-sm font-semibold text-ink">
-                    {dialectChoice.selected === 'pipeline_instruction' ? 'Pipeline / Instruction' : 'Symbolic Persona'}
+                <h1 className="text-2xl font-bold text-ink mb-1">Prompt Type</h1>
+                <p className="text-sm text-ink-secondary">
+                  Select a prompt style. Recommended:{' '}
+                  <span className="font-semibold text-ink">
+                    {dialectChoice.selected === 'pipeline_instruction' ? 'Pipeline' : 'Persona'}
                   </span>
-                  <Badge variant={dialectChoice.source === 'auto_recommended' ? 'blueprint' : 'amber'}>
-                    {dialectChoice.source === 'auto_recommended' ? 'auto' : 'override'}
-                  </Badge>
-                </div>
-                <p className="text-sm text-ink-secondary">{dialectChoice.reason}</p>
+                  <Badge variant="blueprint" className="ml-2">auto</Badge>
+                </p>
               </div>
 
-              {/* Override section */}
-              <Collapsible title="Override recommendation" defaultOpen={showOverride}>
-                <div className="space-y-2 pt-1">
-                  {(['pipeline_instruction', 'symbolic_persona'] as DialectType[]).map((d) => (
-                    <label key={d} className="flex items-center gap-3 cursor-pointer">
-                      <input
-                        type="radio"
-                        name="dialect"
-                        value={d}
-                        checked={overrideSelected === d}
-                        onChange={() => { setOverrideSelected(d); setShowOverride(true); }}
-                        className="accent-blueprint shrink-0"
-                      />
-                      <span className="text-sm text-ink">
-                        {d === 'pipeline_instruction' ? 'Pipeline / Instruction' : 'Symbolic Persona'}
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              </Collapsible>
+              {/* Two clickable bubbles */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {([
+                  {
+                    value: 'pipeline_instruction' as DialectType,
+                    label: 'Pipeline',
+                    desc: 'Step-by-step workflows, decision support, coordination, and operations. Produces structured, auditable output.',
+                  },
+                  {
+                    value: 'symbolic_persona' as DialectType,
+                    label: 'Persona',
+                    desc: 'Voice-heavy assistants: coaches, mentors, companions, and brand-voice bots. Shapes every response with character and tone.',
+                  },
+                ] as { value: DialectType; label: string; desc: string }[]).map(({ value, label, desc }) => {
+                  const isSelected = selectedDialect === value;
+                  const isRecommended = dialectChoice.selected === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      onClick={() => setSelectedDialect(value)}
+                      className={`text-left rounded-lg border-2 p-5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
+                        isSelected
+                          ? 'border-blueprint bg-blueprint-soft'
+                          : 'border-border-soft bg-surface hover:border-border-default'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 mb-2">
+                        <span className={`text-sm font-semibold ${isSelected ? 'text-blueprint' : 'text-ink'}`}>
+                          {label}
+                        </span>
+                        {isRecommended && (
+                          <Badge variant="blueprint">recommended</Badge>
+                        )}
+                        {isSelected && !isRecommended && (
+                          <Badge variant="amber">override</Badge>
+                        )}
+                      </div>
+                      <p className={`text-xs leading-relaxed ${isSelected ? 'text-blueprint/80' : 'text-ink-secondary'}`}>
+                        {desc}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
 
               <div className="flex justify-between pt-2">
                 <Button variant="ghost" onClick={startOver}>← Start Over</Button>
-                <div className="flex gap-3">
-                  <Button variant="secondary" onClick={() => runCompile()}>Compile →</Button>
-                  <Button variant="primary" onClick={handleOverrideCompile}>Compile with Override →</Button>
-                </div>
+                <Button variant="primary" onClick={handleCompile}>Compile →</Button>
               </div>
             </section>
           )}
@@ -430,7 +448,7 @@ export default function ForgePage() {
                   <div className="flex items-center gap-2">
                     <Badge variant="success" dot>Ready to test</Badge>
                     <Badge variant="neutral">
-                      {compiled.dialect === 'pipeline_instruction' ? 'Pipeline' : 'Symbolic Persona'}
+                      {compiled.dialect === 'pipeline_instruction' ? 'Pipeline' : 'Persona'}
                     </Badge>
                   </div>
 

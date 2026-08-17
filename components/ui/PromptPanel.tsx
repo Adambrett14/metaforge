@@ -56,7 +56,7 @@ export function PromptPanel({
           {version && <Badge variant="outline">{version}</Badge>}
           {dialect && (
             <Badge variant="blueprint">
-              {dialect === 'pipeline_instruction' ? 'Pipeline' : 'Symbolic Persona'}
+              {dialect === 'pipeline_instruction' ? 'Pipeline' : 'Persona'}
             </Badge>
           )}
           {provider && (

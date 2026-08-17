@@ -61,7 +61,7 @@ export function recommendDialect(brief: ScopingBriefData): DialectChoice {
       selected: 'symbolic_persona',
       source: 'auto_recommended',
       reason:
-        'The brief shows strong persona/voice signals and no clear workflow structure — Symbolic Persona dialect is recommended.',
+        'The brief shows strong persona/voice signals and no clear workflow structure — Persona prompt type is recommended.',
     };
   }
 
@@ -70,7 +70,7 @@ export function recommendDialect(brief: ScopingBriefData): DialectChoice {
     selected: 'pipeline_instruction',
     source: 'auto_recommended',
     reason:
-      'The brief describes a workflow, decision-support, or coordination task — Pipeline/Instruction dialect produces structured, auditable output suited to this use case.',
+      'The brief describes a workflow, decision-support, or coordination task — Pipeline prompt type produces structured, auditable output suited to this use case.',
   };
 }
 

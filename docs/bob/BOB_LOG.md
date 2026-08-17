@@ -788,3 +788,93 @@ as attempted/limited. IBM Bob evidence is the primary IBM technology claim.
 
 **Screenshot Ref:** N/A — documentation-only entry
 **Bobcoin Note:** [VERIFY usage in account after this session]
+
+---
+
+## Entry 017 — Demo Pivot: LaunchOps War Room Copilot + Final UI Polish
+
+**Date:** 2026-08-16
+**Bob Mode:** Agent
+**Goal:** Pivot the flagship demo from MeetingOps Copilot to LaunchOps War Room Copilot.
+Update all user-facing labels, seed button, sample inputs, and documentation to reflect
+the new demo. Complete the final UI polish pass (dialect → "Prompt Type", provider label fix,
+Test Bench suggested inputs).
+
+**Input Given to Bob:**
+- Demo pivot decision: LaunchOps War Room Copilot is the new flagship demo.
+  MeetingOps seed retained for dry-run fixture compatibility only.
+- Label changes: "Dialect" → "Prompt Type"; "Pipeline / Instruction" → "Pipeline";
+  "Symbolic Persona" → "Persona"; provider label "Poe (development / fallback)" → "Poe — Live LLM".
+- Confirmed active model: `gemma-4-31b` via Poe API.
+
+**Bob Output / Action:**
+
+*`lib/schemas/intake.schema.ts`*
+- `LAUNCHOPS_SEED` constant added (LaunchOps War Room Copilot intake fields).
+- `MEETINGOPS_SEED` retained (used by `lib/domain/fixtures.ts` dry-run path).
+
+*`app/intake/page.tsx`*
+- Seed button label → "Load LaunchOps War Room Demo".
+- All form helper text and placeholders updated for LaunchOps context.
+- Intake field labels updated: "Prompt type" with Pipeline/Persona/Auto radio options.
+
+*`app/forge/page.tsx`*
+- Step 2 heading "Dialect" → "Prompt Type".
+- Radio labels "Pipeline / Instruction" → "Pipeline", "Symbolic Persona" → "Persona".
+- Button "Continue to Dialect →" → "Continue to Prompt Type →".
+- Help text panel added showing Pipeline vs Persona explanations.
+- Blueprint Ready badge: "Symbolic Persona" → "Persona".
+
+*`app/test-bench/page.tsx`*
+- Dialect badge: "Symbolic Persona" → "Persona".
+- Empty-state chat area: added `SuggestedInputs` component with 3 LaunchOps sample inputs.
+  Sample inputs populate the message box on click — no manual typing needed for demo.
+
+*`lib/domain/dialect.ts`*
+- Reason text updated: "Symbolic Persona dialect" → "Persona prompt type";
+  "Pipeline/Instruction dialect" → "Pipeline prompt type".
+
+*`lib/providers/registry.ts`*
+- Poe label: "Poe (development / fallback)" → "Poe — Live LLM".
+- watsonx label: "watsonx / IBM Granite (preferred)" → "watsonx / IBM Granite — attempted / limited".
+
+*Documentation:*
+- `lib/prompts/templates/launchops-demo-intake.md` — created (LaunchOps seed documented as JSON).
+- `docs/reference-public/launchops-example.md` — created (full public reference: what it does,
+  how it's generated, disciplines table, compiled prompt structure, Test Bench samples, provider status).
+- `docs/reference-public/meetingops-example.md` — provider status line updated; note added
+  that LaunchOps is now the active flagship demo.
+- `docs/submission/demo-script.md` — rewritten for LaunchOps: narration, actions, seed button,
+  sample input card, and model name (gemma-4-31b).
+- `docs/submission/checklist.md` — updated seed/model/dialect references to LaunchOps/gemma-4-31b.
+- `README.md` — Demo Path section rewritten for LaunchOps 12-step walkthrough.
+- `docs/bob/BOB_LOG.md` — this entry (Entry 017).
+
+**Human Decision:** Approved. LaunchOps War Room Copilot is the final demo.
+gemma-4-31b via Poe is the confirmed active model. IBM Bob is the primary IBM technology claim.
+
+**Files Affected:**
+- `lib/schemas/intake.schema.ts`
+- `app/intake/page.tsx`
+- `app/forge/page.tsx`
+- `app/test-bench/page.tsx`
+- `lib/domain/dialect.ts`
+- `lib/providers/registry.ts`
+- `lib/prompts/templates/launchops-demo-intake.md` (new)
+- `docs/reference-public/launchops-example.md` (new)
+- `docs/reference-public/meetingops-example.md`
+- `docs/submission/demo-script.md`
+- `docs/submission/checklist.md`
+- `README.md`
+- `docs/bob/BOB_LOG.md`
+
+**Verification:**
+- `npm run build` — [run after this entry — expected: clean, 14 routes, zero TypeScript errors]
+- `npm run build:taxonomy` — [expected: 2,553/2,553 entries, 0 errors]
+- `git ls-files --error-unmatch private/` — expected: not tracked
+- `git ls-files --error-unmatch .env.local` — expected: not tracked
+- No MeetingOps or "Dialect" labels remain in user-facing UI.
+- MEETINGOPS_SEED constant retained — dry-run fixture path unbroken.
+
+**Screenshot Ref:** `docs/bob/screenshots/20-launchops-demo-pivot.png`
+**Bobcoin Note:** [VERIFY usage in account after this session]

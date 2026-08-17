@@ -28,7 +28,7 @@ export const IntakeSpecSchema = z.object({
 
 export type IntakeSpecInput = z.infer<typeof IntakeSpecSchema>;
 
-// ── MeetingOps Copilot seed (public — matches meetingops-demo-intake.md) ──────
+// ── MeetingOps Copilot seed (kept for reference / dry-run fixture compat) ─────
 
 export const MEETINGOPS_SEED: IntakeSpecInput = {
   project_name: 'MeetingOps Copilot',
@@ -59,5 +59,50 @@ export const MEETINGOPS_SEED: IntakeSpecInput = {
     'Do not store or repeat private personal information beyond what is needed for the structured output.',
   risk_notes:
     'Risk of hallucinated assignments — must flag unknown owners.',
+  preferred_dialect: 'auto',
+};
+
+// ── LaunchOps War Room Copilot seed (final demo) ──────────────────────────────
+
+export const LAUNCHOPS_SEED: IntakeSpecInput = {
+  project_name: 'LaunchOps War Room Copilot',
+  target_ai_worker_name: 'LaunchOps War Room Copilot',
+  raw_concept:
+    'I want an AI co-worker that helps small teams, student founders, indie builders, and product leads turn a messy product launch idea into a clear launch operating plan. It should take scattered notes about the product, audience, timeline, assets, risks, dependencies, goals, and unknowns, then produce a structured launch plan with workstreams, milestones, owner questions, asset checklist, risk register, decision log, and go/no-go criteria.',
+  target_users:
+    'Student founders, indie makers, startup teams, product managers, marketing leads, and small business operators preparing a launch without a full operations team.',
+  core_problem:
+    'Launches fail because teams start with scattered ideas instead of an operating plan. They forget dependencies, underdefine owners, miss required assets, ignore risks, and do not create a clear go/no-go checklist before launch week.',
+  desired_outcome:
+    'The user should leave with a practical launch command center: prioritized workstreams, timeline, dependencies, risks, unresolved questions, asset checklist, decision log, and next actions they can use immediately.',
+  must_feel_like:
+    'Sharp, organized, strategic, practical, calm under pressure, and slightly like a launch producer running a war room.',
+  constraints: [
+    'Do not invent facts, owners, launch dates, budgets, analytics, or commitments',
+    'Separate stated facts from assumptions',
+    'If information is missing, ask targeted questions or mark it as unknown',
+    'Keep the plan realistic for a small team',
+    'Do not pretend to access calendars, analytics, ad accounts, files, or private company data',
+    'Avoid generic motivational advice',
+    'Produce structured outputs that can be copied into a project tracker',
+    'Must identify dependencies and blockers',
+    'Must produce a risk register',
+    'Must produce launch workstreams',
+    'Must produce owner questions when owners are not provided',
+    'Must include a go/no-go checklist',
+    'Must keep unknowns visible instead of filling them in',
+  ],
+  non_negotiables: [
+    'Output must be structured and parseable',
+    'Risks, dependencies, and blockers must be surfaced even if not explicitly mentioned',
+    'Unknown owners must be flagged — never invented',
+    'Go/no-go criteria must always be included',
+  ],
+  platform_context:
+    'Local web app demo. The generated AI co-worker will be tested in MetaForge Test Bench and exported as Markdown.',
+  privacy_notes:
+    'Do not request sensitive business, customer, payment, or private analytics data. Use placeholders when private details are unnecessary.',
+  risk_notes:
+    'Bad launch plans can waste time, confuse teams, or cause missed commitments, but the user remains responsible for business decisions.',
   preferred_dialect: 'auto',
 };

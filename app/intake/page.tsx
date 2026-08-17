@@ -13,7 +13,7 @@ import Nav from '@/components/layout/Nav';
 import { AppShell } from '@/components/layout/AppShell';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
-import { IntakeSpecSchema, MEETINGOPS_SEED, type IntakeSpecInput } from '@/lib/schemas/intake.schema';
+import { IntakeSpecSchema, LAUNCHOPS_SEED, type IntakeSpecInput } from '@/lib/schemas/intake.schema';
 
 type FieldErrors = Partial<Record<keyof IntakeSpecInput, string[]>>;
 
@@ -67,7 +67,7 @@ export default function IntakePage() {
   }
 
   function loadSeed() {
-    setForm(MEETINGOPS_SEED);
+    setForm(LAUNCHOPS_SEED);
     setErrors({});
     setApiError(null);
   }
@@ -136,7 +136,7 @@ export default function IntakePage() {
                   </p>
                 </div>
                 <Button variant="secondary" size="sm" type="button" onClick={loadSeed} className="flex-shrink-0">
-                  Load sample brief
+                  Load LaunchOps War Room Demo
                 </Button>
               </div>
 
@@ -148,14 +148,14 @@ export default function IntakePage() {
                     Project basics
                   </legend>
                   <FormField id="project_name" label="Project name" required error={errors.project_name?.[0]}
-                    hint="Give this blueprint a recognizable name.">
+                    hint="Give this AI co-worker blueprint a recognizable name.">
                     <input id="project_name" className={inputCls(!!errors.project_name?.length)} value={form.project_name}
-                      onChange={(e) => set('project_name', e.target.value)} placeholder="e.g. MeetingOps Copilot"
+                      onChange={(e) => set('project_name', e.target.value)} placeholder="e.g. LaunchOps War Room Copilot"
                       required aria-describedby="project_name-hint" />
                   </FormField>
-                  <FormField id="worker_name" label="AI worker name" hint="Optional. Can differ from the project name.">
+                  <FormField id="worker_name" label="AI worker name" hint="Optional. This is the name the generated co-worker will use.">
                     <input id="worker_name" className={inputCls()} value={form.target_ai_worker_name ?? ''}
-                      onChange={(e) => set('target_ai_worker_name', e.target.value)} placeholder="e.g. MeetingOps"
+                      onChange={(e) => set('target_ai_worker_name', e.target.value)} placeholder="e.g. LaunchOps"
                       aria-describedby="worker_name-hint" />
                   </FormField>
                 </fieldset>
@@ -166,10 +166,10 @@ export default function IntakePage() {
                     Co-worker concept
                   </legend>
                   <FormField id="raw_concept" label="Concept" required error={errors.raw_concept?.[0]}
-                    hint="Describe the job this AI co-worker should perform in plain language.">
+                    hint="Describe the job this AI co-worker should perform. For the demo, describe the messy launch-planning work it should handle.">
                     <textarea id="raw_concept" rows={4} className={`${inputCls(!!errors.raw_concept?.length)} min-h-[128px] resize-y`}
                       value={form.raw_concept} onChange={(e) => set('raw_concept', e.target.value)}
-                      placeholder="Summarizes messy meeting notes into decisions, action items, risks, and follow-ups."
+                      placeholder="Turns a messy product launch idea into a structured launch operating plan with workstreams, milestones, risks, and go/no-go criteria."
                       required aria-describedby="raw_concept-hint" />
                   </FormField>
                 </fieldset>
@@ -180,24 +180,24 @@ export default function IntakePage() {
                     Audience and outcome
                   </legend>
                   <FormField id="target_users" label="Target users" required error={errors.target_users?.[0]}
-                    hint="Name the role, team, or workflow owner.">
+                    hint="Who will use this co-worker? Name the role, team, or workflow owner.">
                     <input id="target_users" className={inputCls(!!errors.target_users?.length)} value={form.target_users}
                       onChange={(e) => set('target_users', e.target.value)}
-                      placeholder="Product managers, agency operators, sales leads…"
+                      placeholder="Student founders, startup teams, product managers, indie makers…"
                       required aria-describedby="target_users-hint" />
                   </FormField>
                   <FormField id="core_problem" label="Core problem" required error={errors.core_problem?.[0]}
-                    hint="Explain the recurring pain this co-worker should solve.">
+                    hint="What recurring messy work, planning gap, or decision burden should this co-worker solve?">
                     <textarea id="core_problem" rows={2} className={`${inputCls(!!errors.core_problem?.length)} min-h-[96px] resize-y`}
                       value={form.core_problem} onChange={(e) => set('core_problem', e.target.value)}
-                      placeholder="Teams leave meetings without clear owners, deadlines, or risk visibility."
+                      placeholder="Launches fail because teams start scattered — no operating plan, no clear dependencies, no go/no-go checklist."
                       required aria-describedby="core_problem-hint" />
                   </FormField>
                   <FormField id="desired_outcome" label="Desired outcome" required error={errors.desired_outcome?.[0]}
-                    hint="Describe what users should walk away with.">
+                    hint="What should the user walk away with after using the co-worker?">
                     <textarea id="desired_outcome" rows={2} className={`${inputCls(!!errors.desired_outcome?.length)} min-h-[96px] resize-y`}
                       value={form.desired_outcome} onChange={(e) => set('desired_outcome', e.target.value)}
-                      placeholder="A clean meeting brief with decisions, owners, deadlines, open questions, and next steps."
+                      placeholder="A practical launch command center: workstreams, milestones, risks, go/no-go checklist, and next actions."
                       required aria-describedby="desired_outcome-hint" />
                   </FormField>
                 </fieldset>
@@ -211,33 +211,33 @@ export default function IntakePage() {
                     </svg>
                   </summary>
                   <div className="border-t border-border-soft px-4 py-5 space-y-4">
-                    <FormField id="must_feel_like" label="Must feel like" hint="Tone and character for the AI co-worker.">
+                    <FormField id="must_feel_like" label="Must feel like" hint="Describe the tone and working style. Example: strategic, calm, direct, practical.">
                       <input id="must_feel_like" className={inputCls()} value={form.must_feel_like ?? ''}
-                        onChange={(e) => set('must_feel_like', e.target.value)} placeholder="Direct, organized, empathetic…"
+                        onChange={(e) => set('must_feel_like', e.target.value)} placeholder="Sharp, organized, calm under pressure, like a launch producer…"
                         aria-describedby="must_feel_like-hint" />
                     </FormField>
-                    <FormField id="platform_context" label="Platform context" hint="Where will this be used?">
+                    <FormField id="platform_context" label="Platform context" hint="Where will this be used? Example: local demo, project tracker, startup launch process.">
                       <input id="platform_context" className={inputCls()} value={form.platform_context ?? ''}
-                        onChange={(e) => set('platform_context', e.target.value)} placeholder="Internal Slack, customer portal, CRM…"
+                        onChange={(e) => set('platform_context', e.target.value)} placeholder="Local web app demo, project tracker, launch planning workflow…"
                         aria-describedby="platform_context-hint" />
                     </FormField>
-                    <FormField id="privacy_notes" label="Privacy notes" hint="Any data-handling requirements.">
+                    <FormField id="privacy_notes" label="Privacy notes" hint="What data should the co-worker avoid requesting, storing, or exposing?">
                       <textarea id="privacy_notes" rows={2} className={`${inputCls()} resize-y`} value={form.privacy_notes ?? ''}
-                        onChange={(e) => set('privacy_notes', e.target.value)} placeholder="No private data leakage…"
+                        onChange={(e) => set('privacy_notes', e.target.value)} placeholder="Do not request payment info, private analytics, or confidential customer data…"
                         aria-describedby="privacy_notes-hint" />
                     </FormField>
-                    <FormField id="risk_notes" label="Risk notes" hint="Known risks to flag for the compiler.">
+                    <FormField id="risk_notes" label="Risk notes" hint="What could go wrong if the co-worker makes assumptions or gives bad advice?">
                       <textarea id="risk_notes" rows={2} className={`${inputCls()} resize-y`} value={form.risk_notes ?? ''}
-                        onChange={(e) => set('risk_notes', e.target.value)} placeholder="Hallucinated owners, regulatory…"
+                        onChange={(e) => set('risk_notes', e.target.value)} placeholder="Bad planning advice could cause missed commitments or team confusion…"
                         aria-describedby="risk_notes-hint" />
                     </FormField>
-                    <FormField id="preferred_dialect" label="Dialect preference" hint="Auto selects the best fit from the scoping brief.">
+                    <FormField id="preferred_dialect" label="Prompt type" hint="MetaForge chooses based on the Scoper brief. You can override before compiling.">
                       <select id="preferred_dialect" className={inputCls()} value={form.preferred_dialect}
                         onChange={(e) => set('preferred_dialect', e.target.value)}
                         aria-describedby="preferred_dialect-hint">
-                        <option value="auto">Auto (recommended)</option>
-                        <option value="pipeline_instruction">Pipeline / Instruction</option>
-                        <option value="symbolic_persona">Symbolic Persona</option>
+                        <option value="auto">Auto recommended</option>
+                        <option value="pipeline_instruction">Pipeline</option>
+                        <option value="symbolic_persona">Persona</option>
                       </select>
                     </FormField>
                   </div>

@@ -215,7 +215,7 @@ export default function TestBenchPage() {
                   <span className="text-sm font-semibold text-ink">{compiled.title}</span>
                   <Badge variant="neutral">{compiled.prompt_version}</Badge>
                   <Badge variant="blueprint">
-                    {compiled.dialect === 'pipeline_instruction' ? 'Pipeline' : 'Symbolic Persona'}
+                    {compiled.dialect === 'pipeline_instruction' ? 'Pipeline' : 'Persona'}
                   </Badge>
                   <span className="text-xs text-ink-muted">
                     compiled on {compiled.provider_used.provider} · {compiled.provider_used.model}
@@ -255,9 +255,12 @@ export default function TestBenchPage() {
 
                   <div className="min-h-48 max-h-[28rem] overflow-y-auto p-4 space-y-4">
                     {!transcript || transcript.messages.length === 0 ? (
-                      <p className="text-sm text-ink-secondary text-center py-8">
-                        Send a message to test your AI co-worker.
-                      </p>
+                      <div className="py-6 space-y-4">
+                        <p className="text-sm text-ink-secondary text-center">
+                          Send a message to test your AI co-worker.
+                        </p>
+                        <SuggestedInputs onSelect={setInput} />
+                      </div>
                     ) : (
                       transcript.messages.map((msg, i) => (
                         <MessageBubble key={i} msg={msg} />
@@ -417,6 +420,31 @@ function MessageBubble({ msg }: { msg: TranscriptMessage }) {
           {m.provider} · {m.model} · {new Date(m.timestamp).toLocaleTimeString()} · {m.prompt_version} · run_type: {m.run_type}
         </div>
       )}
+    </div>
+  );
+}
+
+// ── Suggested inputs ──────────────────────────────────────────────────────────
+
+const LAUNCHOPS_SAMPLES = [
+  "We're launching an AI study planner in 3 weeks. We have a landing page half done, a rough demo video, two student ambassadors, and a small email list. What's the critical path to launch?",
+  "Here are the messy launch notes: Product is a Chrome extension for summarising class readings. Target users: undergrads. Budget: $0. Team: just me. What do I actually need to do this week?",
+  "Act like my launch war room. Give me the next 48 hours of work only — no fluff, no long-term strategy. Just the highest-leverage actions right now.",
+];
+
+function SuggestedInputs({ onSelect }: { onSelect: (text: string) => void }) {
+  return (
+    <div className="space-y-2">
+      <p className="text-xs font-semibold text-ink-secondary uppercase tracking-wide text-center">Try a sample input</p>
+      {LAUNCHOPS_SAMPLES.map((sample, i) => (
+        <button
+          key={i}
+          onClick={() => onSelect(sample)}
+          className="w-full text-left border border-border-soft rounded-lg px-3 py-2.5 text-xs text-ink-secondary bg-surface hover:bg-surface-muted hover:border-border-default transition-colors"
+        >
+          {sample.length > 120 ? sample.slice(0, 120) + '…' : sample}
+        </button>
+      ))}
     </div>
   );
 }

@@ -157,7 +157,7 @@ export default function ExportPage() {
                 <span className="text-base font-semibold text-ink">{compiled.title}</span>
                 <Badge variant="neutral">{compiled.prompt_version}</Badge>
                 <Badge variant="blueprint">
-                  {compiled.dialect === 'pipeline_instruction' ? 'Pipeline / Instruction' : 'Symbolic Persona'}
+                  {compiled.dialect === 'pipeline_instruction' ? 'Pipeline' : 'Persona'}
                 </Badge>
                 {isDryRun && <Badge variant="dry-run">Dry Run</Badge>}
               </div>

@@ -40,14 +40,14 @@ All `[VERIFY]` items require human action against the official challenge platfor
 - [x] Scoper template adapted (M2.5 source integration pass) ✓
 - [x] Compiler templates adapted — PIPEFORGE pipeline + Lumina symbolic persona (M3.5) ✓
 - [x] Full taxonomy loaded — 2,553 entries, `npm run build:taxonomy` clean ✓
-- [x] Intake form with MeetingOps seed button ✓
-- [x] Forge stepper: Scope → Dialect → Compile ✓
-- [x] Dialect override works (setState async race fixed M3.5) ✓
+- [x] Intake form with LaunchOps seed button (MeetingOps seed retained for dry-run fixtures) ✓
+- [x] Forge stepper: Scope → Prompt Type → Compile ✓
+- [x] Prompt Type override works (setState async race fixed M3.5) ✓
 - [x] CompiledPromptViewer with dry-run warning banner ✓
 - [x] Compile Diagnostics panel: provider / model / dialect / taxonomy counts / template hash ✓
 - [x] Export as Markdown + JSON ✓
 - [x] Happy path (MeetingOps seed → Test Bench live chat) works ✓
-- [x] Real Poe provider call (Claude-Opus-4.8) produces output ✅ CONFIRMED — final demo runtime
+- [x] Real Poe provider call (gemma-4-31b) produces output ✅ CONFIRMED — final demo runtime
 - [x] watsonx / IBM Granite — Integration implemented; real calls attempted; Granite Small
       unstable for full flow. Documented as attempted/limited in README and BOB_LOG Entry 016.
       Poe is the final demo runtime. IBM Bob is the primary IBM technology claim. ✅
@@ -64,12 +64,12 @@ All `[VERIFY]` items require human action against the official challenge platfor
 ### Video
 - [ ] Demo video recorded using `docs/submission/demo-script.md` **[HUMAN ACTION]**
 - [ ] Video ≤ 3 minutes **[VERIFY platform limit]**
-- [ ] Real Poe (Claude-Opus-4.8) LLM call visible in video — Poe is the final demo runtime
-- [ ] Provider/model metadata footer visible in video (`poe · Claude-Opus-4.8 · … · real_llm`)
+- [ ] Real Poe (gemma-4-31b) LLM call visible in video — Poe is the final demo runtime
+- [ ] Provider/model metadata footer visible in video (`poe · gemma-4-31b · … · real_llm`)
 - [ ] Compile Diagnostics panel visible briefly in video
 - [ ] No account setup, no credentials, no private content on camera
 - [ ] No fake outputs — dry-run must not be used as final demo proof
-- [ ] Do not claim demo is powered by watsonx/Granite — Poe is the runtime
+- [ ] Demo uses LaunchOps War Room seed — do not claim demo is powered by watsonx/Granite
 - [ ] Video publicly accessible — URL obtained **[HUMAN ACTION]**
 
 ### Submission Page

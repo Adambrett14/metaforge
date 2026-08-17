@@ -65,12 +65,12 @@ export function listConfiguredProviders(): Array<{
     {
       name: 'watsonx',
       configured: watsonxProvider.isConfigured(),
-      label: 'watsonx / IBM Granite (preferred)',
+      label: 'watsonx / IBM Granite — attempted / limited',
     },
     {
       name: 'poe',
       configured: poeProvider.isConfigured(),
-      label: 'Poe (development / fallback)',
+      label: 'Poe — Live LLM',
     },
     {
       name: 'dry_run',

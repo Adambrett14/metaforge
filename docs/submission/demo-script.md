@@ -1,8 +1,8 @@
-# Demo Script — MeetingOps Copilot
+# Demo Script — LaunchOps War Room Copilot
 
 **Target length:** ≤ 3 minutes (180 seconds)
 **Status:** M4 FINAL
-**Provider:** Poe — Claude-Opus-4.8 (confirmed live runtime for the recorded demo)
+**Provider:** Poe — gemma-4-31b (confirmed live runtime for the recorded demo)
 **IBM technology:** IBM Bob was the primary development tool used throughout the build.
 **watsonx/Granite:** Integration implemented and attempted. Granite Small was unstable for the
 full Scoper/Compiler flow. Poe is the final demo runtime. Do not use watsonx in the recorded demo.
@@ -29,25 +29,24 @@ full Scoper/Compiler flow. Poe is the final demo runtime. Do not use watsonx in 
 **[SCREEN]** Landing page (`/`) — MetaForge title and tagline visible.
 
 **[NARRATION]**
-> "Teams build AI assistants from one vague paragraph of instructions.
-> The bot drifts, hallucinates authority, and nobody can explain what it
-> was supposed to do. MetaForge fixes that. It's a studio for designing
-> AI co-workers — structured, auditable, exportable."
+> "Solo founders and small teams lose launch windows because critical work
+> is buried in scattered notes, DMs, and half-finished docs. MetaForge fixes
+> that — it's a studio for designing AI co-workers. Structured, auditable, exportable."
 
 **[ACTION]** Stay on landing page. Click **Intake** in the nav.
 
 ---
 
-### [0:20 – 1:05] MeetingOps Seed + Scoper
+### [0:20 – 1:05] LaunchOps Seed + Scoper
 
 **[SCREEN]** Intake page (`/intake`) — empty form.
 
 **[NARRATION]**
-> "Our demo is MeetingOps Copilot — an AI worker that turns messy
-> meeting notes into structured decisions, actions, risks, and owners.
+> "Our demo is LaunchOps War Room Copilot — an AI worker that turns messy
+> launch notes into a critical path, 48-hour sprint, blockers, and risks.
 > One click to load the demo seed."
 
-**[ACTION]** Click **Load MeetingOps Copilot Demo** — form fills.
+**[ACTION]** Click **Load LaunchOps War Room Demo** — form fills.
 
 **[NARRATION]**
 > "All fields populate: concept, users, constraints, risk notes.
@@ -63,19 +62,18 @@ full Scoper/Compiler flow. Poe is the final demo runtime. Do not use watsonx in 
 **[SCREEN]** Scope Review — discipline cards, stakes tier, provider badge.
 
 **[NARRATION]**
-> "The Scoper returned a structured brief. It selected Meeting
-> Facilitation, Decision Science, Organizational Communication,
-> and Operations — each with a reason and a contribution to the bot.
-> Tier 2 stakes: team-level operational risk. These disciplines shape
-> what the Compiler will build."
+> "The Scoper returned a structured brief. It selected Project Management,
+> Operations and Productivity, Decision Science, and Risk Management —
+> each with a reason and a contribution to the bot. Tier 2 stakes:
+> team-level operational risk. These disciplines shape what the Compiler will build."
 
 **[ACTION]** Scroll to show discipline cards briefly. Point at stakes badge.
 
 **[NARRATION]**
-> "Continue to dialect — the Scoper recommends Pipeline/Instruction
-> for a workflow tool. That's the PIPEFORGE dialect. Accept."
+> "Continue to Prompt Type — the Scoper recommends Pipeline
+> for a coordination tool. That's the PIPEFORGE method. Accept."
 
-**[ACTION]** Click **Continue to Dialect →**. Click **Compile →**.
+**[ACTION]** Click **Continue to Prompt Type →**. Click **Compile →**.
 
 ---
 
@@ -84,10 +82,10 @@ full Scoper/Compiler flow. Poe is the final demo runtime. Do not use watsonx in 
 **[SCREEN]** Compiling spinner → Blueprint Ready.
 
 **[NARRATION]**
-> "The Compiler calls the real LLM — Poe, Claude-Opus-4.8 — with only
-> the selected discipline entries. Not the full taxonomy. It builds a
-> PIPEFORGE pipeline system prompt: box header, seven named stages,
-> a crown stage, config dials, hard constraints, self-audit, invocation."
+> "The Compiler calls the real LLM — Poe — with only the selected
+> discipline entries. Not the full taxonomy. It builds a PIPEFORGE pipeline
+> system prompt: box header, seven named stages, a crown stage, config dials,
+> hard constraints, self-audit, invocation."
 
 **[ACTION]** Scroll through the compiled system prompt briefly to show structure.
 
@@ -97,8 +95,8 @@ full Scoper/Compiler flow. Poe is the final demo runtime. Do not use watsonx in 
 **[ACTION]** Click **Compile Diagnostics** collapsible to expand it.
 
 **[NARRATION]**
-> "Provider: Poe. Model: Claude-Opus-4.8. Run type: real LLM.
-> Requested dialect: pipeline. Effective dialect: pipeline.
+> "Provider: Poe. Model: gemma-4-31b. Run type: real LLM.
+> Requested prompt type: pipeline. Effective: pipeline.
 > Taxonomy source: two thousand five hundred fifty-three entries.
 > Template: compiler-pipeline — hash confirmed."
 
@@ -108,27 +106,26 @@ full Scoper/Compiler flow. Poe is the final demo runtime. Do not use watsonx in 
 
 ### [2:10 – 2:45] Test Bench — Live Call
 
-**[SCREEN]** Test Bench — compiled prompt loaded, Poe selected, empty chat.
+**[SCREEN]** Test Bench — compiled prompt loaded, Poe selected, empty chat with sample input cards.
 
 **[NARRATION]**
 > "Test Bench loads the compiled system prompt as the AI worker's
-> operating instruction. Real call. Let me send some meeting notes."
+> operating instruction. Real call. I'll use one of the sample inputs."
 
-**[ACTION]** Type into the message box:
-```
-Meeting notes: Team agreed to ship feature X by Friday. Alice owns the API integration. Risk: third-party vendor API may not be stable. Follow-up: Bob to confirm vendor SLA by Wednesday.
-```
-Click **Send**.
+**[ACTION]** Click the sample input card:
+> "We're launching an AI study planner in 3 weeks…"
+
+This populates the input box. Click **Send**.
 
 **[NARRATION]** (while response loads)
 > "The AI worker processes through its pipeline — intent, stakes,
-> structured output."
+> structured sprint plan."
 
 **[SCREEN]** Response arrives with metadata footer visible.
 
 **[NARRATION]**
-> "There — decisions, actions, risks, owners. And the metadata footer:
-> poe, Claude-Opus-4.8, timestamp, v0.1, real underscore llm.
+> "There — critical path, 48-hour sprint, blockers, risks. And the metadata footer:
+> poe, gemma-4-31b, timestamp, v0.1, real underscore llm.
 > Verifiable. Auditable. Exportable."
 
 **[ACTION]** Point at metadata footer briefly. Click **Export →**.
@@ -148,7 +145,7 @@ Click **Send**.
 **[NARRATION]**
 > "Every step was built with IBM Bob — Plan mode for architecture,
 > Agent mode for implementation and debugging. The BOB_LOG has
-> fourteen milestone entries. MetaForge: design better AI co-workers."
+> seventeen milestone entries. MetaForge: design better AI co-workers."
 
 **[SCREEN]** BOB_LOG.md open, entries visible. Fade or cut.
 
@@ -160,9 +157,9 @@ Click **Send**.
 - Total target: ≤ 180 seconds. Trim the Scope Review scroll if over.
 - Upload to YouTube or platform-required host — set to Public or Unlisted (whichever platform accepts).
 - Confirm video link is publicly accessible before submitting.
-- **Use Poe (Claude-Opus-4.8) for the recording.** Do not switch to watsonx/Granite for the demo —
+- **Use Poe (gemma-4-31b) for the recording.** Do not switch to watsonx/Granite for the demo —
   Granite Small was tested and was unstable for the full pipeline. The metadata footer should read
-  `poe · Claude-Opus-4.8 · [timestamp] · v0.1 · real_llm`.
+  `poe · gemma-4-31b · [timestamp] · v0.1 · real_llm`.
 - Do not claim the demo is powered by watsonx or IBM Granite.
 - IBM Bob narration (final segment) is the IBM technology story — this is accurate and strong.
 - Do not show: API keys, .env.local contents, private prompt source, personal account details.

@@ -149,22 +149,22 @@ Copy `.env.template` to `.env.local` and fill in your values. Never commit `.env
 
 **Prerequisites:** dev server running, `.env.local` has `POE_API_KEY`, taxonomy built.
 
-**Full MeetingOps Copilot demo:**
+**Full LaunchOps War Room Copilot demo:**
 
 1. Click **Reset Demo** in the top navigation to clear any previous session.
 2. Go to **Intake** (`/intake`).
-3. Click **Load MeetingOps Copilot Demo** — fills all fields with the MeetingOps seed.
+3. Click **Load LaunchOps War Room Demo** — fills all fields with the LaunchOps seed.
 4. Click **Submit** — the Scoper agent calls Poe with the 2,553-entry taxonomy index and returns a structured brief.
-5. **Scope Review** — inspect the selected disciplines (Meeting Facilitation, Decision Science, Organizational Communication, etc.), stakes tier, assumptions, and open questions.
-6. Click **Continue to Dialect →** — Pipeline/Instruction is recommended for this workflow bot.
+5. **Scope Review** — inspect the selected disciplines (Project Management, Operations & Productivity, Decision Science, Risk Management, etc.), stakes tier, assumptions, and open questions.
+6. Click **Continue to Prompt Type →** — Pipeline is recommended for this coordination bot.
 7. Click **Compile →** — the Compiler agent calls Poe with the full entries for selected disciplines and produces a PIPEFORGE-style pipeline system prompt.
-8. **Blueprint Ready** — inspect the compiled system prompt. Open **Compile Diagnostics** to confirm: provider, model, dialect, taxonomy counts, selected discipline names, template hash.
+8. **Blueprint Ready** — inspect the compiled system prompt. Open **Compile Diagnostics** to confirm: provider, model, prompt type, taxonomy counts, selected discipline names, template hash.
 9. Click **Test this AI worker →** to go to the Test Bench.
-10. **Test Bench** — type a sample meeting notes input (e.g. "Team decided to ship feature X by Friday. Owner: Alice. Risk: third-party API dependency.") and click **Send**.
-11. Inspect the response — it should follow the pipeline's structured output (decisions, actions, risks, owners). The metadata footer shows: `poe · Claude-Opus-4.8 · [timestamp] · v0.1 · real_llm`.
+10. **Test Bench** — click a sample input card (e.g. "We're launching an AI study planner in 3 weeks…") or type your own launch notes, then click **Send**.
+11. Inspect the response — it should follow the pipeline's structured output (critical path, 48-hour sprint, blockers, risks). The metadata footer shows: `poe · gemma-4-31b · [timestamp] · v0.1 · real_llm`.
 12. Click **Export →** to download the blueprint as Markdown or JSON.
 
-**To test Symbolic Persona dialect:** In step 6, click **Override recommendation ▼**, select **Symbolic Persona**, and click **Compile with Override →**.
+**To test Persona prompt type:** In step 6, click **Override recommendation ▼**, select **Persona**, and click **Compile with Override →**.
 
 ## Known Limitations
 

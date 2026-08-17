@@ -110,6 +110,8 @@ Risk: third-party vendor API may not be stable. Follow-up: Bob to confirm vendor
 ## Provider Status
 
 MeetingOps Copilot has been tested against:
-- **Poe (Claude-Opus-4.8)** — ✅ Live, confirmed working
-- **watsonx / IBM Granite** — ⏳ OPEN/PENDING
+- **Poe (gemma-4-31b)** — ✅ Live, confirmed working
+- **watsonx / IBM Granite** — ⚠️ Implemented and attempted; Granite Small was unstable for the full Scoper/Compiler structured-output workload. Documented as attempted/limited.
 - **Dry-run** — fixture data only, clearly labeled
+
+> **Note:** The active flagship demo is now **LaunchOps War Room Copilot**. See [`docs/reference-public/launchops-example.md`](launchops-example.md). MeetingOps Copilot remains a valid demo seed and is used for dry-run fixture compatibility.
