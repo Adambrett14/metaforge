@@ -28,8 +28,7 @@ co-worker live against a real LLM.
 The generated prompt is exported as Markdown or JSON and immediately testable in the
 built-in **Test Bench** against a real provider with per-message metadata visible.
 
-**Flagship demo:** MeetingOps Copilot — turns messy meeting notes into structured
-decisions, action items, risks, owners, and follow-ups.
+**Flagship demo:** LaunchOps War Room Copilot — Turns messy launch notes into a critical path, 48-hour sprint plan, surfaced blockers, and explicit risks
 
 ## AI Approach + Architecture
 
@@ -64,7 +63,7 @@ Intake Form
 
 | Provider | Status | Notes |
 |----------|--------|-------|
-| Poe (Claude-Opus-4.8) | ✅ **Live — final demo runtime** | Real LLM calls confirmed working for full Scoper/Compiler/Test Bench pipeline |
+| Poe (gpt-4.1-nano) | ✅ **Live — final demo runtime** | Real LLM calls confirmed working for full Scoper/Compiler/Test Bench pipeline |
 | watsonx / IBM Granite Small | ⚠️ **Attempted — unstable for this workload** | IAM + chat API fully implemented (`lib/providers/watsonx.ts`). Attempted against Granite Small: produced ScopingBriefs after multiple retries but selected duplicate/poor disciplines and the Compiler failed. Documented as attempted/limited. Not used for the recorded demo. |
 | Dry-run | ✅ Always available | Fixture data only — clearly labeled "No LLM / Not real AI", never final demo proof |
 
@@ -161,7 +160,7 @@ Copy `.env.template` to `.env.local` and fill in your values. Never commit `.env
 8. **Blueprint Ready** — inspect the compiled system prompt. Open **Compile Diagnostics** to confirm: provider, model, prompt type, taxonomy counts, selected discipline names, template hash.
 9. Click **Test this AI worker →** to go to the Test Bench.
 10. **Test Bench** — click a sample input card (e.g. "We're launching an AI study planner in 3 weeks…") or type your own launch notes, then click **Send**.
-11. Inspect the response — it should follow the pipeline's structured output (critical path, 48-hour sprint, blockers, risks). The metadata footer shows: `poe · gemma-4-31b · [timestamp] · v0.1 · real_llm`.
+11. Inspect the response — it should follow the pipeline's structured output (critical path, 48-hour sprint, blockers, risks). The metadata footer shows: `poe · gpt-4.1-nano · [timestamp] · v0.1 · real_llm`.
 12. Click **Export →** to download the blueprint as Markdown or JSON.
 
 **To test Persona prompt type:** In step 6, click **Override recommendation ▼**, select **Persona**, and click **Compile with Override →**.
@@ -172,7 +171,7 @@ Copy `.env.template` to `.env.local` and fill in your values. Never commit `.env
 
 - v1 is local-first with no cloud database, auth, or public deployment requirement.
 - Real LLM calls require configured provider credentials in `.env.local`.
-- **Poe (Claude-Opus-4.8) is the confirmed final demo runtime.** Full Scoper/Compiler/Test Bench pipeline works reliably.
+- **Poe (gpt-4.1-nano) is the confirmed final demo runtime.** Full Scoper/Compiler/Test Bench pipeline works reliably.
 - **watsonx/Granite:** The watsonx integration is fully implemented — IAM token exchange, `/ml/v1/text/chat` endpoint, taxonomy shortlist prefilter. Attempted against IBM Granite Small: the model was unstable for the full structured-output prompt generation workload (required multiple retries for ScopingBrief, produced duplicate/poor discipline selections, Compiler failed). Documented as attempted/limited. IBM Bob remains the primary IBM technology used.
 - The Scoper uses a relevance-scored shortlist of 120 taxonomy entries (from 2,553) to stay within model context limits.
 - Taxonomy selection is heuristic; the Scoper may need prompt guidance for highly unusual or interdisciplinary concepts.
