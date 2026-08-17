@@ -1,0 +1,246 @@
+'use client';
+
+/**
+ * app/export/page.tsx
+ * Export page — M3 implementation.
+ * Reads session data and offers Markdown/JSON download and copy-prompt.
+ * Never exports API keys. Includes transcript if present.
+ *
+ * Visual redesign: Sub-Task 8 — three format cards, token classes, AppShell.
+ * Logic unchanged.
+ */
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Nav from '@/components/layout/Nav';
+import AppShell from '@/components/layout/AppShell';
+import Button from '@/components/ui/Button';
+import Badge from '@/components/ui/Badge';
+import Alert from '@/components/ui/Alert';
+import type { CompiledPromptPackageData } from '@/lib/schemas/compiledPrompt.schema';
+import type { TestBenchTranscriptData } from '@/lib/schemas/transcript.schema';
+import {
+  buildExportBundle,
+  exportToMarkdown,
+  exportToJson,
+} from '@/lib/domain/export';
+
+export default function ExportPage() {
+  const router = useRouter();
+  const [compiled, setCompiled] = useState<CompiledPromptPackageData | null>(null);
+  const [transcript, setTranscript] = useState<TestBenchTranscriptData | null>(null);
+  const [copiedPrompt, setCopiedPrompt] = useState(false);
+  const [copiedJson, setCopiedJson] = useState(false);
+  const [hasMounted, setHasMounted] = useState(false);
+
+  useEffect(() => {
+    setHasMounted(true);
+    try {
+      const rawCompiled = sessionStorage.getItem('metaforge_compiled');
+      if (rawCompiled) setCompiled(JSON.parse(rawCompiled));
+      const rawTranscript = sessionStorage.getItem('metaforge_transcript');
+      if (rawTranscript) setTranscript(JSON.parse(rawTranscript));
+    } catch { /* non-fatal */ }
+  }, []);
+
+  function startOver() {
+    ['metaforge_intake', 'metaforge_brief', 'metaforge_scope_meta',
+      'metaforge_dialect', 'metaforge_compiled', 'metaforge_transcript'].forEach((k) => {
+      try { sessionStorage.removeItem(k); } catch { /* */ }
+    });
+    router.push('/intake');
+  }
+
+  function getBundle() {
+    if (!compiled) return null;
+    return buildExportBundle(
+      { project_name: compiled.title, raw_concept: '', target_users: '', core_problem: '', desired_outcome: '', constraints: [], non_negotiables: [], preferred_dialect: 'auto' },
+      { one_job: '', user_goal: '', end_users: '', core_workflow: '', stakes_tier: 'tier1', stakes_reason: '', selected_disciplines: [], assumptions: [], open_questions: [], must_have_capabilities: [], should_have_capabilities: [], out_of_scope: [], recommended_dialect: 'pipeline_instruction', recommendation_reason: '' },
+      compiled,
+      transcript ? [transcript] : []
+    );
+  }
+
+  function downloadFile(content: string, filename: string, mime: string) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function handleDownloadMd() {
+    const bundle = getBundle();
+    if (!bundle || !compiled) return;
+    const slug = compiled.title.replace(/\s+/g, '-').toLowerCase();
+    downloadFile(exportToMarkdown(bundle), `${slug}.md`, 'text/markdown');
+  }
+
+  function handleDownloadJson() {
+    const bundle = getBundle();
+    if (!bundle || !compiled) return;
+    const slug = compiled.title.replace(/\s+/g, '-').toLowerCase();
+    downloadFile(exportToJson(bundle), `${slug}.json`, 'application/json');
+  }
+
+  function handleCopyPrompt() {
+    if (!compiled) return;
+    navigator.clipboard.writeText(compiled.system_prompt).then(() => {
+      setCopiedPrompt(true);
+      setTimeout(() => setCopiedPrompt(false), 2000);
+    });
+  }
+
+  function handleCopyJson() {
+    const bundle = getBundle();
+    if (!bundle) return;
+    navigator.clipboard.writeText(exportToJson(bundle)).then(() => {
+      setCopiedJson(true);
+      setTimeout(() => setCopiedJson(false), 2000);
+    });
+  }
+
+  // SSR guard
+  if (!hasMounted) return null;
+
+  if (!compiled) {
+    return (
+      <>
+        <Nav />
+        <main className="py-12">
+          <AppShell>
+            <div className="text-center space-y-4">
+              <p className="text-base font-semibold text-ink">Nothing to export yet.</p>
+              <p className="text-sm text-ink-secondary">
+                Complete the Intake → Forge pipeline to generate a blueprint, then export it here.
+              </p>
+              <a href="/intake" className="inline-block text-sm text-blueprint hover:underline">
+                ← Go to Intake
+              </a>
+            </div>
+          </AppShell>
+        </main>
+      </>
+    );
+  }
+
+  const isDryRun = compiled.provider_used.provider === 'dry_run';
+  const hasTranscript = transcript && transcript.messages.length > 0;
+  const transcriptHasDryRun = transcript?.notes.includes('dry_run_used') ?? false;
+  const showDryRunWarning = isDryRun || transcriptHasDryRun;
+
+  return (
+    <>
+      <Nav />
+      <main className="py-8">
+        <AppShell>
+          <div className="space-y-6">
+
+            {/* Page header */}
+            <div>
+              <h1 className="text-2xl font-bold text-ink mb-1">Export</h1>
+              <p className="text-sm text-ink-secondary">Download your AI co-worker blueprint as Markdown or JSON.</p>
+            </div>
+
+            {/* Dry-run warning */}
+            {showDryRunWarning && (
+              <Alert variant="dry-run" title="Dry Run export">
+                This export contains fixture or dry-run data. It is not suitable as final demo evidence.
+              </Alert>
+            )}
+
+            {/* Blueprint summary card */}
+            <div className="bg-surface border border-border-default rounded-lg p-5 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-base font-semibold text-ink">{compiled.title}</span>
+                <Badge variant="neutral">{compiled.prompt_version}</Badge>
+                <Badge variant="blueprint">
+                  {compiled.dialect === 'pipeline_instruction' ? 'Pipeline / Instruction' : 'Symbolic Persona'}
+                </Badge>
+                {isDryRun && <Badge variant="dry-run">Dry Run</Badge>}
+              </div>
+              <p className="text-xs text-ink-secondary">
+                Compiled on: <strong className="text-ink">{compiled.provider_used.provider}</strong>
+                {' · '}{compiled.provider_used.model}
+                {' · '}{new Date(compiled.provider_used.timestamp).toLocaleString()}
+              </p>
+              {hasTranscript && (
+                <p className="text-xs text-ink-secondary">
+                  Transcript: {transcript.messages.length} message(s)
+                  {transcriptHasDryRun
+                    ? <span className="text-forge-amber ml-1">⚠️ includes dry-run exchanges</span>
+                    : <span className="ml-1 text-success">real_llm</span>
+                  }
+                </p>
+              )}
+            </div>
+
+            {/* Format cards */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+
+              {/* Markdown */}
+              <div className="bg-surface border border-border-soft rounded-lg p-5 shadow-card flex flex-col gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-ink mb-1">Markdown</p>
+                  <p className="text-xs text-ink-secondary">
+                    Full blueprint with system prompt, design notes, assumptions, safety notes, and test scenarios.
+                  </p>
+                </div>
+                <div className="mt-auto">
+                  <Button variant="primary" onClick={handleDownloadMd} className="w-full justify-center">
+                    Download Markdown
+                  </Button>
+                </div>
+              </div>
+
+              {/* JSON */}
+              <div className="bg-surface border border-border-soft rounded-lg p-5 shadow-card flex flex-col gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-ink mb-1">JSON Bundle</p>
+                  <p className="text-xs text-ink-secondary">
+                    Structured export with metadata, transcript, and the complete compiled prompt package.
+                  </p>
+                </div>
+                <div className="mt-auto flex flex-col gap-2">
+                  <Button variant="secondary" onClick={handleDownloadJson} className="w-full justify-center">
+                    Download JSON
+                  </Button>
+                  <Button variant="ghost" size="sm" onClick={handleCopyJson} className="w-full justify-center">
+                    {copiedJson ? 'Copied ✓' : 'Copy JSON'}
+                  </Button>
+                </div>
+              </div>
+
+              {/* Copy prompt */}
+              <div className="bg-surface border border-border-soft rounded-lg p-5 shadow-card flex flex-col gap-3">
+                <div>
+                  <p className="text-sm font-semibold text-ink mb-1">Copy Prompt</p>
+                  <p className="text-xs text-ink-secondary">
+                    Copy the raw system prompt to clipboard — ready to paste into any AI platform.
+                  </p>
+                </div>
+                <div className="mt-auto">
+                  <Button variant="secondary" onClick={handleCopyPrompt} className="w-full justify-center">
+                    {copiedPrompt ? 'Copied ✓' : 'Copy Prompt Only'}
+                  </Button>
+                </div>
+              </div>
+
+            </div>
+
+            {/* Footer navigation */}
+            <div className="flex justify-between items-center pt-2 text-sm">
+              <Button variant="ghost" onClick={startOver}>← Start Over</Button>
+              <a href="/test-bench" className="text-blueprint hover:underline text-sm">
+                ← Back to Test Bench
+              </a>
+            </div>
+
+          </div>
+        </AppShell>
+      </main>
+    </>
+  );
+}

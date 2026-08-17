@@ -1,0 +1,343 @@
+'use client';
+
+/**
+ * app/intake/page.tsx
+ * Intake form — two-column desktop layout, labeled fields with helper text,
+ * optional guidance collapsed, one dominant CTA.
+ * Logic, session storage, and API calls unchanged.
+ */
+
+import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation';
+import Nav from '@/components/layout/Nav';
+import { AppShell } from '@/components/layout/AppShell';
+import { Alert } from '@/components/ui/Alert';
+import { Button } from '@/components/ui/Button';
+import { IntakeSpecSchema, MEETINGOPS_SEED, type IntakeSpecInput } from '@/lib/schemas/intake.schema';
+
+type FieldErrors = Partial<Record<keyof IntakeSpecInput, string[]>>;
+
+const EMPTY_FORM: IntakeSpecInput = {
+  project_name: '',
+  target_ai_worker_name: '',
+  raw_concept: '',
+  target_users: '',
+  core_problem: '',
+  desired_outcome: '',
+  must_feel_like: '',
+  constraints: [],
+  non_negotiables: [],
+  platform_context: '',
+  privacy_notes: '',
+  risk_notes: '',
+  preferred_dialect: 'auto',
+};
+
+const REQUIRED_FIELDS: (keyof IntakeSpecInput)[] = [
+  'project_name', 'raw_concept', 'target_users', 'core_problem', 'desired_outcome',
+];
+
+export default function IntakePage() {
+  const router = useRouter();
+  const [form, setForm] = useState<IntakeSpecInput>(EMPTY_FORM);
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+  const [providerLabel, setProviderLabel] = useState<string>('…');
+
+  const completedCount = REQUIRED_FIELDS.filter((f) => String(form[f] ?? '').trim().length > 0).length;
+
+  useEffect(() => {
+    fetch('/api/provider-status')
+      .then((r) => r.json())
+      .then((data) => {
+        const defaultName = data?.default_provider as string | undefined;
+        const providers = data?.providers as Array<{ name: string; configured: boolean; label: string }> | undefined;
+        if (!providers) return;
+        const active = providers.find((p) => p.name === defaultName)
+          ?? providers.find((p) => p.name === 'dry_run');
+        if (active) setProviderLabel(active.label);
+      })
+      .catch(() => setProviderLabel('unknown'));
+  }, []);
+
+  function set(field: keyof IntakeSpecInput, value: string) {
+    setForm((prev) => ({ ...prev, [field]: value }));
+    if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
+  }
+
+  function loadSeed() {
+    setForm(MEETINGOPS_SEED);
+    setErrors({});
+    setApiError(null);
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setApiError(null);
+
+    const parsed = IntakeSpecSchema.safeParse(form);
+    if (!parsed.success) {
+      setErrors(parsed.error.flatten().fieldErrors as FieldErrors);
+      return;
+    }
+
+    setLoading(true);
+    try {
+      sessionStorage.setItem('metaforge_intake', JSON.stringify(parsed.data));
+
+      const res = await fetch('/api/forge/scope', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(parsed.data),
+      });
+
+      const data = await res.json();
+
+      if (data.error) {
+        setApiError(
+          typeof data.error === 'object'
+            ? (data.error.user_message ?? 'Scoper call failed. Please try again.')
+            : String(data.error)
+        );
+        return;
+      }
+
+      sessionStorage.setItem('metaforge_brief', JSON.stringify(data.brief));
+      sessionStorage.setItem('metaforge_scope_meta', JSON.stringify({
+        dry_run: data.dry_run ?? false,
+        provider: data.provider_metadata?.provider ?? (data.dry_run ? 'dry_run' : null),
+        model: data.provider_metadata?.model ?? null,
+        timestamp: data.provider_metadata?.timestamp ?? null,
+      }));
+      router.push('/forge');
+    } catch {
+      setApiError('Network error — could not reach the Scoper. Is the dev server running?');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <>
+      <Nav />
+      <main className="pb-16">
+        <AppShell className="py-10">
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-8 items-start">
+
+            {/* ── Main form ─────────────────────────────────────────── */}
+            <div>
+              {/* Header */}
+              <div className="flex items-start justify-between gap-4 flex-wrap mb-8">
+                <div>
+                  <h1 className="text-2xl font-bold text-ink mb-1">Intake</h1>
+                  <p className="text-sm text-ink-secondary">
+                    Describe your AI co-worker idea. Required fields are marked with *.
+                  </p>
+                </div>
+                <Button variant="secondary" size="sm" type="button" onClick={loadSeed} className="flex-shrink-0">
+                  Load sample brief
+                </Button>
+              </div>
+
+              <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+
+                {/* Project basics */}
+                <fieldset className="space-y-4">
+                  <legend className="text-xs font-semibold text-ink-muted uppercase tracking-wide mb-3">
+                    Project basics
+                  </legend>
+                  <FormField id="project_name" label="Project name" required error={errors.project_name?.[0]}
+                    hint="Give this blueprint a recognizable name.">
+                    <input id="project_name" className={inputCls(!!errors.project_name?.length)} value={form.project_name}
+                      onChange={(e) => set('project_name', e.target.value)} placeholder="e.g. MeetingOps Copilot"
+                      required aria-describedby="project_name-hint" />
+                  </FormField>
+                  <FormField id="worker_name" label="AI worker name" hint="Optional. Can differ from the project name.">
+                    <input id="worker_name" className={inputCls()} value={form.target_ai_worker_name ?? ''}
+                      onChange={(e) => set('target_ai_worker_name', e.target.value)} placeholder="e.g. MeetingOps"
+                      aria-describedby="worker_name-hint" />
+                  </FormField>
+                </fieldset>
+
+                {/* Co-worker concept */}
+                <fieldset className="space-y-4">
+                  <legend className="text-xs font-semibold text-ink-muted uppercase tracking-wide mb-3">
+                    Co-worker concept
+                  </legend>
+                  <FormField id="raw_concept" label="Concept" required error={errors.raw_concept?.[0]}
+                    hint="Describe the job this AI co-worker should perform in plain language.">
+                    <textarea id="raw_concept" rows={4} className={`${inputCls(!!errors.raw_concept?.length)} min-h-[128px] resize-y`}
+                      value={form.raw_concept} onChange={(e) => set('raw_concept', e.target.value)}
+                      placeholder="Summarizes messy meeting notes into decisions, action items, risks, and follow-ups."
+                      required aria-describedby="raw_concept-hint" />
+                  </FormField>
+                </fieldset>
+
+                {/* Audience and outcome */}
+                <fieldset className="space-y-4">
+                  <legend className="text-xs font-semibold text-ink-muted uppercase tracking-wide mb-3">
+                    Audience and outcome
+                  </legend>
+                  <FormField id="target_users" label="Target users" required error={errors.target_users?.[0]}
+                    hint="Name the role, team, or workflow owner.">
+                    <input id="target_users" className={inputCls(!!errors.target_users?.length)} value={form.target_users}
+                      onChange={(e) => set('target_users', e.target.value)}
+                      placeholder="Product managers, agency operators, sales leads…"
+                      required aria-describedby="target_users-hint" />
+                  </FormField>
+                  <FormField id="core_problem" label="Core problem" required error={errors.core_problem?.[0]}
+                    hint="Explain the recurring pain this co-worker should solve.">
+                    <textarea id="core_problem" rows={2} className={`${inputCls(!!errors.core_problem?.length)} min-h-[96px] resize-y`}
+                      value={form.core_problem} onChange={(e) => set('core_problem', e.target.value)}
+                      placeholder="Teams leave meetings without clear owners, deadlines, or risk visibility."
+                      required aria-describedby="core_problem-hint" />
+                  </FormField>
+                  <FormField id="desired_outcome" label="Desired outcome" required error={errors.desired_outcome?.[0]}
+                    hint="Describe what users should walk away with.">
+                    <textarea id="desired_outcome" rows={2} className={`${inputCls(!!errors.desired_outcome?.length)} min-h-[96px] resize-y`}
+                      value={form.desired_outcome} onChange={(e) => set('desired_outcome', e.target.value)}
+                      placeholder="A clean meeting brief with decisions, owners, deadlines, open questions, and next steps."
+                      required aria-describedby="desired_outcome-hint" />
+                  </FormField>
+                </fieldset>
+
+                {/* Optional guidance */}
+                <details className="border border-border-soft rounded-lg overflow-hidden">
+                  <summary className="flex items-center justify-between px-4 py-3 bg-surface text-sm font-medium text-ink-secondary hover:bg-base cursor-pointer select-none list-none">
+                    <span>Optional guidance <span className="text-ink-muted font-normal">— tone, constraints, privacy</span></span>
+                    <svg aria-hidden="true" className="h-4 w-4 text-ink-muted" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </summary>
+                  <div className="border-t border-border-soft px-4 py-5 space-y-4">
+                    <FormField id="must_feel_like" label="Must feel like" hint="Tone and character for the AI co-worker.">
+                      <input id="must_feel_like" className={inputCls()} value={form.must_feel_like ?? ''}
+                        onChange={(e) => set('must_feel_like', e.target.value)} placeholder="Direct, organized, empathetic…"
+                        aria-describedby="must_feel_like-hint" />
+                    </FormField>
+                    <FormField id="platform_context" label="Platform context" hint="Where will this be used?">
+                      <input id="platform_context" className={inputCls()} value={form.platform_context ?? ''}
+                        onChange={(e) => set('platform_context', e.target.value)} placeholder="Internal Slack, customer portal, CRM…"
+                        aria-describedby="platform_context-hint" />
+                    </FormField>
+                    <FormField id="privacy_notes" label="Privacy notes" hint="Any data-handling requirements.">
+                      <textarea id="privacy_notes" rows={2} className={`${inputCls()} resize-y`} value={form.privacy_notes ?? ''}
+                        onChange={(e) => set('privacy_notes', e.target.value)} placeholder="No private data leakage…"
+                        aria-describedby="privacy_notes-hint" />
+                    </FormField>
+                    <FormField id="risk_notes" label="Risk notes" hint="Known risks to flag for the compiler.">
+                      <textarea id="risk_notes" rows={2} className={`${inputCls()} resize-y`} value={form.risk_notes ?? ''}
+                        onChange={(e) => set('risk_notes', e.target.value)} placeholder="Hallucinated owners, regulatory…"
+                        aria-describedby="risk_notes-hint" />
+                    </FormField>
+                    <FormField id="preferred_dialect" label="Dialect preference" hint="Auto selects the best fit from the scoping brief.">
+                      <select id="preferred_dialect" className={inputCls()} value={form.preferred_dialect}
+                        onChange={(e) => set('preferred_dialect', e.target.value)}
+                        aria-describedby="preferred_dialect-hint">
+                        <option value="auto">Auto (recommended)</option>
+                        <option value="pipeline_instruction">Pipeline / Instruction</option>
+                        <option value="symbolic_persona">Symbolic Persona</option>
+                      </select>
+                    </FormField>
+                  </div>
+                </details>
+
+                {/* API error */}
+                {apiError && (
+                  <Alert variant="error">{apiError}</Alert>
+                )}
+
+                {/* Submit row */}
+                <div className="flex items-center justify-between gap-4 pt-2 border-t border-border-soft">
+                  <p className="text-xs text-ink-muted">
+                    Provider: <span className="font-medium text-ink-secondary">{providerLabel}</span>
+                  </p>
+                  <Button type="submit" loading={loading}>
+                    {loading ? 'Scoping…' : 'Continue to Forge →'}
+                  </Button>
+                </div>
+              </form>
+            </div>
+
+            {/* ── Helper rail ───────────────────────────────────────── */}
+            <aside className="space-y-4 lg:sticky lg:top-20">
+              {/* Tips card */}
+              <div className="bg-surface border border-border-soft rounded-lg p-5 shadow-card">
+                <p className="text-xs font-semibold text-ink-muted uppercase tracking-wide mb-3">
+                  What makes a good brief?
+                </p>
+                <ul className="space-y-2 text-sm text-ink-secondary">
+                  {[
+                    'The user role and workflow context',
+                    'The recurring failure mode to fix',
+                    'The desired structured output',
+                    'Privacy or safety constraints',
+                    'Tone and operating style',
+                  ].map((tip) => (
+                    <li key={tip} className="flex gap-2 items-start">
+                      <span className="text-blueprint mt-0.5 flex-shrink-0" aria-hidden="true">✓</span>
+                      <span>{tip}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              {/* Completion tracker */}
+              <div className="bg-surface border border-border-soft rounded-lg p-5 shadow-card">
+                <div className="flex items-center justify-between mb-2">
+                  <p className="text-xs font-semibold text-ink-muted uppercase tracking-wide">
+                    Required fields
+                  </p>
+                  <span className={`text-xs font-semibold ${completedCount === REQUIRED_FIELDS.length ? 'text-success' : 'text-ink-muted'}`}>
+                    {completedCount}/{REQUIRED_FIELDS.length}
+                  </span>
+                </div>
+                <div className="h-1.5 bg-surface-muted rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-blueprint rounded-full transition-all duration-300"
+                    style={{ width: `${(completedCount / REQUIRED_FIELDS.length) * 100}%` }}
+                    role="progressbar"
+                    aria-valuenow={completedCount}
+                    aria-valuemin={0}
+                    aria-valuemax={REQUIRED_FIELDS.length}
+                    aria-label="Required fields completed"
+                  />
+                </div>
+              </div>
+            </aside>
+
+          </div>
+        </AppShell>
+      </main>
+    </>
+  );
+}
+
+// ── Utility sub-components ────────────────────────────────────────────────────
+
+function FormField({
+  id, label, required, error, hint, children,
+}: {
+  id: string; label: string; required?: boolean; error?: string; hint?: string; children: React.ReactNode;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-medium text-ink-secondary mb-1">
+        {label}{required && <span className="text-danger ml-0.5" aria-hidden="true"> *</span>}
+        {required && <span className="sr-only"> (required)</span>}
+      </label>
+      {hint && <p id={`${id}-hint`} className="text-xs text-ink-muted mb-1.5">{hint}</p>}
+      {children}
+      {error && <p className="text-xs text-danger mt-1" role="alert">{error}</p>}
+    </div>
+  );
+}
+
+function inputCls(hasError = false): string {
+  const base =
+    'w-full border rounded-md px-3 py-2.5 text-sm text-ink bg-surface ' +
+    'focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-blueprint ' +
+    'disabled:bg-surface-muted disabled:opacity-50 transition-colors';
+  return hasError ? `${base} border-danger` : `${base} border-border-default hover:border-ink-muted`;
+}

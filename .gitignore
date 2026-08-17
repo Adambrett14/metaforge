@@ -1,0 +1,37 @@
+# ── Secrets ──────────────────────────────────────────────────────────────────
+.env.local
+*.env.local
+.env.*.local
+
+# ── Private prompt IP and personal details — NEVER COMMIT ────────────────────
+# Raw source prompts are user IP. Public repo gets adapted templates only.
+# See CHP §3 IP RULE and §8 PUBLIC REPO RULES.
+/private/
+
+# ── Raw / unsanitized screenshots (sanitize before moving to screenshots/) ───
+/docs/bob/screenshots/raw/
+
+# ── Next.js build outputs ─────────────────────────────────────────────────────
+/.next/
+/out/
+/build/
+
+# ── Node ──────────────────────────────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ── TypeScript build info ──────────────────────────────────────────────────────
+*.tsbuildinfo
+next-env.d.ts
+
+# ── OS / editor ───────────────────────────────────────────────────────────────
+.DS_Store
+*.pem
+.idea/
+.vscode/settings.json
+
+# ── Vercel (not used in v1, preemptive) ───────────────────────────────────────
+.vercel

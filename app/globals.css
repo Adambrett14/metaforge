@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+/* ── Tailwind v4 theme tokens ──────────────────────────────────────────────
+   In Tailwind v4, @theme is the authoritative token source.
+   --color-* → bg-*, text-*, border-*, ring-*, fill-*, stroke-* utilities.
+   --font-*  → font-* utilities.
+   --radius-* → rounded-* utilities.
+   --shadow-* → shadow-* utilities.
+   --max-w-* → max-w-* utilities.
+   ─────────────────────────────────────────────────────────────────────── */
+
+@theme {
+  /* Typography */
+  --font-sans: 'IBM Plex Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Text colors */
+  --color-ink: #0F172A;
+  --color-ink-secondary: #475569;
+  --color-ink-muted: #64748B;
+
+  /* Surface colors */
+  --color-surface: #FFFFFF;
+  --color-surface-muted: #F1F5F9;
+  --color-base: #F8FAFC;
+
+  /* Border colors */
+  --color-border-default: #D9E2EC;
+  --color-border-soft: #E5EAF1;
+
+  /* Brand / primary */
+  --color-primary: #111827;
+  --color-primary-hover: #030712;
+  --color-blueprint: #2563EB;
+  --color-blueprint-soft: #EFF6FF;
+  --color-forge-amber: #F59E0B;
+
+  /* Status */
+  --color-success: #16A34A;
+  --color-warning: #D97706;
+  --color-danger: #DC2626;
+
+  /* Focus ring (used in ring-focus-ring) */
+  --color-focus-ring: #93C5FD;
+
+  /* Border radius */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  /* Box shadows */
+  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-card-md: 0 2px 6px rgba(15, 23, 42, 0.07);
+
+  /* Max widths */
+  --max-width-shell: 1120px;
+  --max-width-content: 760px;
+  --max-width-rail: 320px;
+}
+
+:root {
+  /* Mirror tokens as plain CSS custom properties for non-Tailwind usage */
+  --font-sans: 'IBM Plex Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* Smooth accordion open/close */
+details > summary {
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Prompt/code panel scrollbar */
+.prompt-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.prompt-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.prompt-scroll::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 3px;
+}
+.prompt-scroll::-webkit-scrollbar-thumb:hover {
+  background: #94A3B8;
+}
