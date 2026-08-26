@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /* ── Tailwind v4 theme tokens ──────────────────────────────────────────────
-   In Tailwind v4, @theme is the authoritative token source.
+   Sunset Arcane Forge palette — banner-inspired fantasy theme.
    --color-* → bg-*, text-*, border-*, ring-*, fill-*, stroke-* utilities.
    --font-*  → font-* utilities.
    --radius-* → rounded-* utilities.
@@ -14,34 +14,50 @@
   --font-sans: 'IBM Plex Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Text colors */
-  --color-ink: #0F172A;
-  --color-ink-secondary: #475569;
-  --color-ink-muted: #64748B;
+  /* Text colors — mapped from old ink scale */
+  --color-ink: #241638;
+  --color-ink-secondary: #5B2A86;
+  --color-ink-muted: #7B668E;
 
   /* Surface colors */
-  --color-surface: #FFFFFF;
-  --color-surface-muted: #F1F5F9;
-  --color-base: #F8FAFC;
+  --color-surface: #FFF9FC;
+  --color-surface-muted: #FFF3F8;
+  --color-base: #F8F0FF;
 
   /* Border colors */
-  --color-border-default: #D9E2EC;
-  --color-border-soft: #E5EAF1;
+  --color-border-default: #D8B8F0;
+  --color-border-soft: #E9D7F5;
 
-  /* Brand / primary */
-  --color-primary: #111827;
-  --color-primary-hover: #030712;
-  --color-blueprint: #2563EB;
-  --color-blueprint-soft: #EFF6FF;
-  --color-forge-amber: #F59E0B;
+  /* Brand / primary — deep plum/violet for buttons and brand moments */
+  --color-primary: #5B2A86;
+  --color-primary-hover: #3B245C;
+
+  /* Blueprint — royal violet (replaces blue) */
+  --color-blueprint: #5B2A86;
+  --color-blueprint-soft: #F0E6FF;
+
+  /* Forge amber stays as warm accent */
+  --color-forge-amber: #F6A98F;
+
+  /* Arcane palette extras */
+  --color-rose-glow: #D96BAF;
+  --color-sunset-peach: #F6A98F;
+  --color-soft-lavender: #E9D7F5;
+  --color-mist-pink: #FFF3F8;
+  --color-fog-white: #FFF9FC;
+  --color-muted-mauve: #7B668E;
+  --color-magic-cyan: #8EE7F2;
+  --color-deep-plum: #241638;
+  --color-twilight-purple: #3B245C;
+  --color-royal-violet: #5B2A86;
 
   /* Status */
   --color-success: #16A34A;
   --color-warning: #D97706;
   --color-danger: #DC2626;
 
-  /* Focus ring (used in ring-focus-ring) */
-  --color-focus-ring: #93C5FD;
+  /* Focus ring — soft lavender */
+  --color-focus-ring: #C4A8E8;
 
   /* Border radius */
   --radius-sm: 8px;
@@ -49,9 +65,9 @@
   --radius-lg: 14px;
   --radius-xl: 18px;
 
-  /* Box shadows */
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-card-md: 0 2px 6px rgba(15, 23, 42, 0.07);
+  /* Box shadows — violet-tinted */
+  --shadow-card: 0 1px 3px rgba(91, 42, 134, 0.08);
+  --shadow-card-md: 0 3px 10px rgba(91, 42, 134, 0.12);
 
   /* Max widths */
   --max-width-shell: 1120px;
@@ -63,6 +79,14 @@
   /* Mirror tokens as plain CSS custom properties for non-Tailwind usage */
   --font-sans: 'IBM Plex Sans', 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Arcane palette as CSS vars for use in gradients */
+  --rose-glow: #D96BAF;
+  --sunset-peach: #F6A98F;
+  --soft-lavender: #E9D7F5;
+  --magic-cyan: #8EE7F2;
+  --deep-plum: #241638;
+  --twilight-purple: #3B245C;
+  --royal-violet: #5B2A86;
 }
 
 /* Smooth accordion open/close */
@@ -84,9 +108,37 @@ details > summary::-webkit-details-marker {
   background: transparent;
 }
 .prompt-scroll::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
+  background: #C4A8E8;
   border-radius: 3px;
 }
 .prompt-scroll::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #A07EC8;
+}
+
+/* ── Arcane gradient helpers ─────────────────────────────────────────────── */
+.arcane-bg {
+  background:
+    radial-gradient(circle at 20% 0%, rgba(217, 107, 175, 0.20), transparent 32%),
+    radial-gradient(circle at 85% 12%, rgba(246, 169, 143, 0.20), transparent 34%),
+    linear-gradient(180deg, #FFF3F8 0%, #F8F0FF 46%, #F9FAFB 100%);
+}
+
+/* Step card — glass panel with lavender border, hover rose glow */
+.arcane-step-card {
+  background: rgba(255, 249, 252, 0.88);
+  border: 1px solid #E9D7F5;
+  backdrop-filter: blur(6px);
+}
+.arcane-step-card:hover {
+  border-color: #D96BAF;
+  box-shadow: 0 4px 16px rgba(217, 107, 175, 0.15);
+}
+
+.export-card-accent::before {
+  content: '';
+  display: block;
+  height: 3px;
+  background: linear-gradient(90deg, #D96BAF 0%, #F6A98F 55%, #8EE7F2 100%);
+  margin: -20px -20px 16px -20px;
+  border-radius: 14px 14px 0 0;
 }

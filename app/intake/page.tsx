@@ -7,13 +7,14 @@
  * Logic, session storage, and API calls unchanged.
  */
 
-import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, useCallback, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Nav from '@/components/layout/Nav';
 import { AppShell } from '@/components/layout/AppShell';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
 import { IntakeSpecSchema, LAUNCHOPS_SEED, type IntakeSpecInput } from '@/lib/schemas/intake.schema';
+import { fetchTaxonomyIndex, generateSurpriseIntake } from '@/lib/domain/surpriseMe';
 
 type FieldErrors = Partial<Record<keyof IntakeSpecInput, string[]>>;
 
@@ -37,15 +38,20 @@ const REQUIRED_FIELDS: (keyof IntakeSpecInput)[] = [
   'project_name', 'raw_concept', 'target_users', 'core_problem', 'desired_outcome',
 ];
 
-export default function IntakePage() {
+function IntakePageInner() {
   const router = useRouter();
   const [form, setForm] = useState<IntakeSpecInput>(EMPTY_FORM);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const [providerLabel, setProviderLabel] = useState<string>('…');
+  const [surpriseLoading, setSurpriseLoading] = useState(false);
+  const [surpriseError, setSurpriseError] = useState<string | null>(null);
+  const [surprisedDisciplines, setSurprisedDisciplines] = useState<string[] | null>(null);
 
   const completedCount = REQUIRED_FIELDS.filter((f) => String(form[f] ?? '').trim().length > 0).length;
+
+  const searchParams = useSearchParams();
 
   useEffect(() => {
     fetch('/api/provider-status')
@@ -61,6 +67,33 @@ export default function IntakePage() {
       .catch(() => setProviderLabel('unknown'));
   }, []);
 
+  // Auto-trigger Surprise Me when arriving from ?surprise=1
+  const loadSurpriseCallback = useCallback(async () => {
+    if (!searchParams.get('surprise')) return;
+    // Clear the param from the URL without a navigation
+    window.history.replaceState({}, '', '/intake');
+    setSurpriseLoading(true);
+    setSurpriseError(null);
+    setSurprisedDisciplines(null);
+    try {
+      const { fetchTaxonomyIndex: fetchIdx, generateSurpriseIntake: generate } = await import('@/lib/domain/surpriseMe');
+      const index = await fetchIdx();
+      const { form: surprised, disciplines } = generate(index);
+      setForm(surprised);
+      setErrors({});
+      setSurprisedDisciplines(disciplines.map((d) => d.name.replace(/ \(outline\)| \(also.*\)/gi, '').trim()));
+    } catch (err) {
+      setSurpriseError(err instanceof Error ? err.message : 'Surprise Me failed.');
+    } finally {
+      setSurpriseLoading(false);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    loadSurpriseCallback();
+  }, [loadSurpriseCallback]);
+
   function set(field: keyof IntakeSpecInput, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }));
     if (errors[field]) setErrors((prev) => ({ ...prev, [field]: undefined }));
@@ -70,6 +103,26 @@ export default function IntakePage() {
     setForm(LAUNCHOPS_SEED);
     setErrors({});
     setApiError(null);
+    setSurprisedDisciplines(null);
+    setSurpriseError(null);
+  }
+
+  async function loadSurprise() {
+    setSurpriseLoading(true);
+    setSurpriseError(null);
+    setSurprisedDisciplines(null);
+    try {
+      const index = await fetchTaxonomyIndex();
+      const { form: surprised, disciplines } = generateSurpriseIntake(index);
+      setForm(surprised);
+      setErrors({});
+      setApiError(null);
+      setSurprisedDisciplines(disciplines.map((d) => d.name.replace(/ \(outline\)| \(also.*\)/gi, '').trim()));
+    } catch (err) {
+      setSurpriseError(err instanceof Error ? err.message : 'Surprise Me failed. Please try again.');
+    } finally {
+      setSurpriseLoading(false);
+    }
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -130,15 +183,54 @@ export default function IntakePage() {
               {/* Header */}
               <div className="flex items-start justify-between gap-4 flex-wrap mb-8">
                 <div>
-                  <h1 className="text-2xl font-bold text-ink mb-1">Intake</h1>
+                  <h1 className="text-2xl font-bold text-ink mb-1">Forge Brief</h1>
                   <p className="text-sm text-ink-secondary">
                     Describe your AI co-worker idea. Required fields are marked with *.
                   </p>
                 </div>
-                <Button variant="secondary" size="sm" type="button" onClick={loadSeed} className="flex-shrink-0">
-                  Load LaunchOps War Room Demo
-                </Button>
+                <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    type="button"
+                    onClick={loadSurprise}
+                    loading={surpriseLoading}
+                    disabled={surpriseLoading}
+                  >
+                    {surpriseLoading ? 'Conjuring…' : '✦ Surprise Me'}
+                  </Button>
+                  <Button variant="secondary" size="sm" type="button" onClick={loadSeed} className="flex-shrink-0">
+                    Load LaunchOps Demo
+                  </Button>
+                </div>
               </div>
+
+              {/* Surprise Me — discipline disclosure */}
+              {surprisedDisciplines && (
+                <div
+                  className="rounded-lg px-4 py-3 mb-2 text-xs flex flex-wrap items-center gap-x-3 gap-y-1.5"
+                  style={{ background: 'rgba(240,230,255,0.60)', border: '1px solid #D8B8F0' }}
+                >
+                  <span className="font-semibold text-ink shrink-0" style={{ color: '#5B2A86' }}>
+                    ✦ Drawn from disciplines:
+                  </span>
+                  {surprisedDisciplines.map((d) => (
+                    <span
+                      key={d}
+                      className="inline-flex items-center h-5 px-2 rounded-full text-xs font-medium"
+                      style={{ background: '#FFF9FC', border: '1px solid #D8B8F0', color: '#3B245C' }}
+                    >
+                      {d}
+                    </span>
+                  ))}
+                  <span className="text-ink-muted">— edit any field freely before forging.</span>
+                </div>
+              )}
+
+              {/* Surprise Me error */}
+              {surpriseError && (
+                <Alert variant="error">{surpriseError}</Alert>
+              )}
 
               <form onSubmit={handleSubmit} className="space-y-5" noValidate>
 
@@ -203,14 +295,14 @@ export default function IntakePage() {
                 </fieldset>
 
                 {/* Optional guidance */}
-                <details className="border border-border-soft rounded-lg overflow-hidden">
-                  <summary className="flex items-center justify-between px-4 py-3 bg-surface text-sm font-medium text-ink-secondary hover:bg-base cursor-pointer select-none list-none">
+                <details className="rounded-lg overflow-hidden" style={{ border: '1px solid #E9D7F5' }}>
+                  <summary className="flex items-center justify-between px-4 py-3 text-sm font-medium text-ink-secondary hover:bg-surface-muted cursor-pointer select-none list-none" style={{ background: 'rgba(255,249,252,0.88)' }}>
                     <span>Optional guidance <span className="text-ink-muted font-normal">— tone, constraints, privacy</span></span>
                     <svg aria-hidden="true" className="h-4 w-4 text-ink-muted" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
                     </svg>
                   </summary>
-                  <div className="border-t border-border-soft px-4 py-5 space-y-4">
+                  <div className="border-t border-border-soft px-4 py-5 space-y-4" style={{ background: '#FFF9FC' }}>
                     <FormField id="must_feel_like" label="Must feel like" hint="Describe the tone and working style. Example: strategic, calm, direct, practical.">
                       <input id="must_feel_like" className={inputCls()} value={form.must_feel_like ?? ''}
                         onChange={(e) => set('must_feel_like', e.target.value)} placeholder="Sharp, organized, calm under pressure, like a launch producer…"
@@ -249,7 +341,7 @@ export default function IntakePage() {
                 )}
 
                 {/* Submit row */}
-                <div className="flex items-center justify-between gap-4 pt-2 border-t border-border-soft">
+                <div className="flex items-center justify-between gap-4 pt-2" style={{ borderTop: '1px solid #E9D7F5' }}>
                   <p className="text-xs text-ink-muted">
                     Provider: <span className="font-medium text-ink-secondary">{providerLabel}</span>
                   </p>
@@ -262,10 +354,21 @@ export default function IntakePage() {
 
             {/* ── Helper rail ───────────────────────────────────────── */}
             <aside className="space-y-4 lg:sticky lg:top-20">
-              {/* Tips card */}
-              <div className="bg-surface border border-border-soft rounded-lg p-5 shadow-card">
-                <p className="text-xs font-semibold text-ink-muted uppercase tracking-wide mb-3">
-                  What makes a good brief?
+
+              {/* Forge Brief tips card */}
+              <div
+                className="rounded-lg p-5 shadow-card"
+                style={{
+                  background: 'rgba(255,249,252,0.88)',
+                  border: '1px solid #E9D7F5',
+                  backdropFilter: 'blur(6px)',
+                }}
+              >
+                <p
+                  className="text-xs font-semibold uppercase tracking-wide mb-3"
+                  style={{ color: '#5B2A86' }}
+                >
+                  Forge Brief
                 </p>
                 <ul className="space-y-2 text-sm text-ink-secondary">
                   {[
@@ -276,7 +379,7 @@ export default function IntakePage() {
                     'Tone and operating style',
                   ].map((tip) => (
                     <li key={tip} className="flex gap-2 items-start">
-                      <span className="text-blueprint mt-0.5 flex-shrink-0" aria-hidden="true">✓</span>
+                      <span className="mt-0.5 flex-shrink-0" style={{ color: '#D96BAF' }} aria-hidden="true">✓</span>
                       <span>{tip}</span>
                     </li>
                   ))}
@@ -284,7 +387,14 @@ export default function IntakePage() {
               </div>
 
               {/* Completion tracker */}
-              <div className="bg-surface border border-border-soft rounded-lg p-5 shadow-card">
+              <div
+                className="rounded-lg p-5 shadow-card"
+                style={{
+                  background: 'rgba(255,249,252,0.88)',
+                  border: '1px solid #E9D7F5',
+                  backdropFilter: 'blur(6px)',
+                }}
+              >
                 <div className="flex items-center justify-between mb-2">
                   <p className="text-xs font-semibold text-ink-muted uppercase tracking-wide">
                     Required fields
@@ -295,8 +405,11 @@ export default function IntakePage() {
                 </div>
                 <div className="h-1.5 bg-surface-muted rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-blueprint rounded-full transition-all duration-300"
-                    style={{ width: `${(completedCount / REQUIRED_FIELDS.length) * 100}%` }}
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{
+                      width: `${(completedCount / REQUIRED_FIELDS.length) * 100}%`,
+                      background: 'linear-gradient(90deg, #D96BAF 0%, #F6A98F 100%)',
+                    }}
                     role="progressbar"
                     aria-valuenow={completedCount}
                     aria-valuemin={0}
@@ -311,6 +424,16 @@ export default function IntakePage() {
         </AppShell>
       </main>
     </>
+  );
+}
+
+// ── Page export (Suspense boundary required for useSearchParams) ──────────────
+
+export default function IntakePage() {
+  return (
+    <Suspense fallback={null}>
+      <IntakePageInner />
+    </Suspense>
   );
 }
 

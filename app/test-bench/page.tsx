@@ -218,7 +218,7 @@ export default function TestBenchPage() {
                     {compiled.dialect === 'pipeline_instruction' ? 'Pipeline' : 'Persona'}
                   </Badge>
                   <span className="text-xs text-ink-muted">
-                    compiled on {compiled.provider_used.provider} · {compiled.provider_used.model}
+                    forged on {compiled.provider_used.provider} · {compiled.provider_used.model}
                   </span>
                 </div>
               )}
@@ -238,14 +238,14 @@ export default function TestBenchPage() {
               <div className="space-y-4">
 
                 {/* Provider selector */}
-                <div className="border border-border-default bg-surface-muted rounded-lg p-4">
+                <div className="rounded-lg p-4" style={{ background: 'rgba(255,249,252,0.88)', border: '1px solid #E9D7F5' }}>
                   <ProviderSelector onSelect={handleProviderSelect} />
                 </div>
 
                 {/* Chat window */}
-                <div className="border border-border-default rounded-lg bg-surface overflow-hidden">
-                  <div className="px-4 py-2.5 border-b border-border-soft flex items-center justify-between">
-                    <span className="text-xs font-semibold text-ink-secondary uppercase tracking-wide">Conversation</span>
+                <div className="rounded-lg overflow-hidden" style={{ background: 'rgba(255,249,252,0.90)', border: '1px solid #E9D7F5', backdropFilter: 'blur(6px)' }}>
+                  <div className="px-4 py-2.5 flex items-center justify-between" style={{ borderBottom: '1px solid #E9D7F5' }}>
+                    <span className="text-xs font-semibold text-ink-muted uppercase tracking-wide">Conversation</span>
                     {transcript && transcript.messages.length > 0 && (
                       <Button variant="ghost" size="sm" onClick={resetChat}>
                         Reset chat
@@ -298,14 +298,16 @@ export default function TestBenchPage() {
                         : 'Type a message and press Enter or Send…'
                     }
                     rows={3}
-                    className="w-full border border-border-default rounded-lg px-3 py-2.5 text-sm text-ink bg-surface focus:outline-none focus:ring-2 focus:ring-focus-ring focus:ring-offset-1 resize-none disabled:opacity-50 transition-colors"
+                    className="w-full rounded-lg px-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-focus-ring focus:ring-offset-1 resize-none disabled:opacity-50 transition-colors"
+                    style={{ background: 'rgba(255,249,252,0.90)', border: '1px solid #D8B8F0' }}
                   />
                   <div className="flex items-center justify-between gap-3">
                     <Button variant="ghost" onClick={startOver}>← Start Over</Button>
                     <div className="flex gap-3">
                       <a
                         href="/export"
-                        className="inline-flex items-center h-10 px-4 text-sm border border-border-default text-ink rounded-md hover:bg-surface-muted transition-colors"
+                        className="inline-flex items-center h-10 px-4 text-sm rounded-md transition-colors hover:bg-surface-muted"
+                        style={{ border: '1px solid #D8B8F0', color: '#3B245C', background: '#FFF9FC' }}
                       >
                         Export →
                       </a>
@@ -326,9 +328,9 @@ export default function TestBenchPage() {
               {compiled && (
                 <aside className="space-y-4">
                   {/* Co-worker info */}
-                  <div className="bg-surface border border-border-soft rounded-lg p-4 space-y-3">
+                  <div className="rounded-lg p-4 space-y-3" style={{ background: 'rgba(255,249,252,0.88)', border: '1px solid #E9D7F5', backdropFilter: 'blur(4px)' }}>
                     <div>
-                      <p className="text-xs font-semibold text-ink-secondary uppercase tracking-wide mb-1">Co-Worker</p>
+                      <p className="text-xs font-semibold uppercase tracking-wide mb-1" style={{ color: '#5B2A86' }}>Co-Worker</p>
                       <p className="text-sm font-semibold text-ink">{compiled.title}</p>
                     </div>
                     <div className="flex flex-wrap gap-1.5">
@@ -344,20 +346,21 @@ export default function TestBenchPage() {
 
                   {/* First safety note */}
                   {compiled.safety_notes.length > 0 && (
-                    <div className="bg-surface-muted border border-border-soft rounded-lg p-4">
-                      <p className="text-xs font-semibold text-ink-secondary uppercase tracking-wide mb-1.5">Safety Note</p>
-                      <p className="text-xs text-ink-secondary">{compiled.safety_notes[0]}</p>
+                    <div className="rounded-lg p-4" style={{ background: '#FFF3F8', border: '1px solid #E9D7F5' }}>
+                      <p className="text-xs font-semibold uppercase tracking-wide mb-1.5" style={{ color: '#7B668E' }}>Safety Note</p>
+                      <p className="text-xs text-ink-muted">{compiled.safety_notes[0]}</p>
                     </div>
                   )}
 
                   {/* Test scenarios */}
                   {compiled.test_scenarios.length > 0 && (
                     <div className="space-y-2">
-                      <p className="text-xs font-semibold text-ink-secondary uppercase tracking-wide">Test Scenarios</p>
+                      <p className="text-xs font-semibold uppercase tracking-wide" style={{ color: '#7B668E' }}>Test Scenarios</p>
                       {compiled.test_scenarios.map((scenario, i) => (
                         <div
                           key={i}
-                          className="bg-surface border border-border-soft rounded-lg p-3 space-y-2"
+                          className="rounded-lg p-3 space-y-2"
+                          style={{ background: 'rgba(255,249,252,0.88)', border: '1px solid #E9D7F5' }}
                         >
                           <p className="text-xs text-ink-secondary">{scenario}</p>
                           <Button
@@ -405,11 +408,17 @@ function MessageBubble({ msg }: { msg: TranscriptMessage }) {
 
       {/* Bubble */}
       <div
-        className={`max-w-[85%] px-4 py-3 rounded-lg text-sm whitespace-pre-wrap ${
-          isUser
-            ? 'bg-primary text-white rounded-br-none'
-            : 'bg-surface-muted border border-border-soft text-ink rounded-bl-none'
-        }`}
+        className="max-w-[85%] px-4 py-3 rounded-lg text-sm whitespace-pre-wrap"
+        style={isUser ? {
+          background: 'linear-gradient(135deg, #5B2A86 0%, #3B245C 100%)',
+          color: '#FFF9FC',
+          borderRadius: '14px 14px 2px 14px',
+        } : {
+          background: 'rgba(255,243,248,0.90)',
+          border: '1px solid #E9D7F5',
+          color: '#241638',
+          borderRadius: '14px 14px 14px 2px',
+        }}
       >
         {msg.content}
       </div>
@@ -435,12 +444,13 @@ const LAUNCHOPS_SAMPLES = [
 function SuggestedInputs({ onSelect }: { onSelect: (text: string) => void }) {
   return (
     <div className="space-y-2">
-      <p className="text-xs font-semibold text-ink-secondary uppercase tracking-wide text-center">Try a sample input</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-center" style={{ color: '#7B668E' }}>Try a sample input</p>
       {LAUNCHOPS_SAMPLES.map((sample, i) => (
         <button
           key={i}
           onClick={() => onSelect(sample)}
-          className="w-full text-left border border-border-soft rounded-lg px-3 py-2.5 text-xs text-ink-secondary bg-surface hover:bg-surface-muted hover:border-border-default transition-colors"
+          className="w-full text-left rounded-lg px-3 py-2.5 text-xs text-ink-secondary transition-colors hover:bg-surface-muted"
+          style={{ background: 'rgba(255,249,252,0.88)', border: '1px solid #E9D7F5' }}
         >
           {sample.length > 120 ? sample.slice(0, 120) + '…' : sample}
         </button>

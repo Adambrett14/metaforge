@@ -2,8 +2,8 @@
 
 /**
  * components/ui/Collapsible.tsx
- * Shared collapsible/accordion using native <details>/<summary>.
- * No JavaScript state needed — browser-native toggle.
+ * Shared collapsible/accordion — Sunset Arcane Forge theme.
+ * Soft glass panel surface with lavender borders.
  */
 
 import * as React from 'react';
@@ -29,8 +29,9 @@ export function Collapsible({
     <details
       open={defaultOpen}
       className={`group border border-border-soft rounded-lg overflow-hidden ${className}`}
+      style={{ background: 'rgba(255,249,252,0.80)', backdropFilter: 'blur(4px)' }}
     >
-      <summary className="flex items-center justify-between gap-3 px-4 py-3 bg-surface hover:bg-base cursor-pointer select-none list-none">
+      <summary className="flex items-center justify-between gap-3 px-4 py-3 cursor-pointer select-none list-none hover:bg-surface-muted transition-colors">
         <div className="flex flex-col min-w-0">
           <span className="text-sm font-semibold text-ink">{title}</span>
           {description && (
@@ -39,7 +40,7 @@ export function Collapsible({
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           {count !== undefined && (
-            <span className="inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 rounded-full bg-surface-muted text-xs font-medium text-ink-secondary">
+            <span className="inline-flex items-center justify-center h-5 min-w-[20px] px-1.5 rounded-full bg-blueprint-soft text-xs font-medium text-ink-secondary">
               {count}
             </span>
           )}
@@ -56,7 +57,7 @@ export function Collapsible({
           </svg>
         </div>
       </summary>
-      <div className="border-t border-border-soft px-4 py-4 bg-surface text-sm text-ink">
+      <div className="border-t border-border-soft px-4 py-4 text-sm text-ink" style={{ background: '#FFF9FC' }}>
         {children}
       </div>
     </details>

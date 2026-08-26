@@ -22,7 +22,7 @@ export default function RootLayout({
           rel="stylesheet"
         />
       </head>
-      <body className="bg-base text-ink font-sans antialiased">{children}</body>
+      <body className="arcane-bg text-ink font-sans antialiased min-h-screen">{children}</body>
     </html>
   );
 }

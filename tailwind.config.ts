@@ -10,27 +10,38 @@ const config: Config = {
     extend: {
       colors: {
         // Text
-        ink: '#0F172A',
-        'ink-secondary': '#475569',
-        'ink-muted': '#64748B',
+        ink: '#241638',
+        'ink-secondary': '#5B2A86',
+        'ink-muted': '#7B668E',
         // Surfaces
-        surface: '#FFFFFF',
-        'surface-muted': '#F1F5F9',
-        base: '#F8FAFC',
+        surface: '#FFF9FC',
+        'surface-muted': '#FFF3F8',
+        base: '#F8F0FF',
         // Borders
-        'border-default': '#D9E2EC',
-        'border-soft': '#E5EAF1',
-        // Brand
-        primary: '#111827',
-        'primary-hover': '#030712',
-        blueprint: '#2563EB',
-        'blueprint-soft': '#EFF6FF',
-        'forge-amber': '#F59E0B',
+        'border-default': '#D8B8F0',
+        'border-soft': '#E9D7F5',
+        // Brand / primary
+        primary: '#5B2A86',
+        'primary-hover': '#3B245C',
+        blueprint: '#5B2A86',
+        'blueprint-soft': '#F0E6FF',
+        'forge-amber': '#F6A98F',
+        // Arcane accents
+        'rose-glow': '#D96BAF',
+        'sunset-peach': '#F6A98F',
+        'soft-lavender': '#E9D7F5',
+        'mist-pink': '#FFF3F8',
+        'fog-white': '#FFF9FC',
+        'muted-mauve': '#7B668E',
+        'magic-cyan': '#8EE7F2',
+        'deep-plum': '#241638',
+        'twilight-purple': '#3B245C',
+        'royal-violet': '#5B2A86',
         // Status
         success: '#16A34A',
         warning: '#D97706',
         danger: '#DC2626',
-        'focus-ring': '#93C5FD',
+        'focus-ring': '#C4A8E8',
       },
       fontFamily: {
         sans: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
@@ -46,8 +57,9 @@ const config: Config = {
         xl: '18px',
       },
       boxShadow: {
-        card: '0 1px 2px rgba(15, 23, 42, 0.04)',
-        'card-md': '0 2px 6px rgba(15, 23, 42, 0.07)',
+        card: '0 1px 3px rgba(91, 42, 134, 0.08)',
+        'card-md': '0 3px 10px rgba(91, 42, 134, 0.12)',
+        'glow-violet': '0 0 0 3px rgba(91, 42, 134, 0.25)',
       },
       maxWidth: {
         shell: '1120px',

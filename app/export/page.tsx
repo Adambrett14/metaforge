@@ -141,7 +141,7 @@ export default function ExportPage() {
             {/* Page header */}
             <div>
               <h1 className="text-2xl font-bold text-ink mb-1">Export</h1>
-              <p className="text-sm text-ink-secondary">Download your AI co-worker blueprint as Markdown or JSON.</p>
+              <p className="text-sm text-ink-muted">Download your AI co-worker blueprint as Markdown or JSON.</p>
             </div>
 
             {/* Dry-run warning */}
@@ -152,7 +152,7 @@ export default function ExportPage() {
             )}
 
             {/* Blueprint summary card */}
-            <div className="bg-surface border border-border-default rounded-lg p-5 space-y-3">
+            <div className="rounded-lg p-5 space-y-3" style={{ background: 'rgba(255,249,252,0.90)', border: '1px solid #D8B8F0', backdropFilter: 'blur(6px)' }}>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-base font-semibold text-ink">{compiled.title}</span>
                 <Badge variant="neutral">{compiled.prompt_version}</Badge>
@@ -181,11 +181,11 @@ export default function ExportPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
 
               {/* Markdown */}
-              <div className="bg-surface border border-border-soft rounded-lg p-5 shadow-card flex flex-col gap-3">
+              <div className="export-card-accent rounded-lg p-5 shadow-card flex flex-col gap-3" style={{ background: 'rgba(255,249,252,0.90)', border: '1px solid #E9D7F5', backdropFilter: 'blur(6px)' }}>
                 <div>
                   <p className="text-sm font-semibold text-ink mb-1">Markdown</p>
-                  <p className="text-xs text-ink-secondary">
-                    Full blueprint with system prompt, design notes, assumptions, safety notes, and test scenarios.
+                  <p className="text-xs text-ink-muted">
+                    Full blueprint with system prompt, forge notes, assumptions, safety notes, and test scenarios.
                   </p>
                 </div>
                 <div className="mt-auto">
@@ -196,10 +196,10 @@ export default function ExportPage() {
               </div>
 
               {/* JSON */}
-              <div className="bg-surface border border-border-soft rounded-lg p-5 shadow-card flex flex-col gap-3">
+              <div className="export-card-accent rounded-lg p-5 shadow-card flex flex-col gap-3" style={{ background: 'rgba(255,249,252,0.90)', border: '1px solid #E9D7F5', backdropFilter: 'blur(6px)' }}>
                 <div>
                   <p className="text-sm font-semibold text-ink mb-1">JSON Bundle</p>
-                  <p className="text-xs text-ink-secondary">
+                  <p className="text-xs text-ink-muted">
                     Structured export with metadata, transcript, and the complete compiled prompt package.
                   </p>
                 </div>
@@ -214,10 +214,10 @@ export default function ExportPage() {
               </div>
 
               {/* Copy prompt */}
-              <div className="bg-surface border border-border-soft rounded-lg p-5 shadow-card flex flex-col gap-3">
+              <div className="export-card-accent rounded-lg p-5 shadow-card flex flex-col gap-3" style={{ background: 'rgba(255,249,252,0.90)', border: '1px solid #E9D7F5', backdropFilter: 'blur(6px)' }}>
                 <div>
                   <p className="text-sm font-semibold text-ink mb-1">Copy Prompt</p>
-                  <p className="text-xs text-ink-secondary">
+                  <p className="text-xs text-ink-muted">
                     Copy the raw system prompt to clipboard — ready to paste into any AI platform.
                   </p>
                 </div>
@@ -233,7 +233,7 @@ export default function ExportPage() {
             {/* Footer navigation */}
             <div className="flex justify-between items-center pt-2 text-sm">
               <Button variant="ghost" onClick={startOver}>← Start Over</Button>
-              <a href="/test-bench" className="text-blueprint hover:underline text-sm">
+              <a href="/test-bench" className="hover:underline text-sm" style={{ color: '#D96BAF' }}>
                 ← Back to Test Bench
               </a>
             </div>

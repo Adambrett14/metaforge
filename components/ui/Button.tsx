@@ -2,7 +2,8 @@
 
 /**
  * components/ui/Button.tsx
- * Shared button primitive. Variants: primary | secondary | ghost | link
+ * Shared button primitive — Sunset Arcane Forge theme.
+ * Variants: primary | secondary | ghost | link
  */
 
 import * as React from 'react';
@@ -17,16 +18,22 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const BASE =
-  'inline-flex items-center justify-center font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed select-none';
+  'inline-flex items-center justify-center font-semibold transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:cursor-not-allowed select-none';
 
 const VARIANTS: Record<Variant, string> = {
   primary:
-    'bg-primary text-white hover:bg-primary-hover disabled:bg-slate-300 disabled:text-ink-muted rounded-md',
+    'text-white disabled:opacity-50 rounded-md shadow-sm hover:-translate-y-px active:translate-y-0',
   secondary:
-    'bg-surface border border-border-default text-ink hover:bg-base disabled:opacity-50 rounded-md',
+    'bg-fog-white border border-border-default text-deep-plum hover:bg-surface-muted disabled:opacity-50 rounded-md',
   ghost:
-    'bg-transparent text-ink-secondary hover:text-ink hover:bg-base disabled:opacity-50 rounded-md',
+    'bg-transparent text-ink-muted hover:text-ink hover:bg-surface-muted disabled:opacity-50 rounded-md',
   link: 'bg-transparent text-blueprint hover:underline disabled:opacity-50 font-medium p-0 h-auto min-h-[40px]',
+};
+
+// Primary gradient + glow applied via style prop to avoid Tailwind purge issues
+const PRIMARY_STYLE: React.CSSProperties = {
+  background: 'linear-gradient(135deg, #5B2A86 0%, #3B245C 100%)',
+  boxShadow: '0 2px 8px rgba(91, 42, 134, 0.30)',
 };
 
 const SIZES: Record<Size, string> = {
@@ -41,14 +48,17 @@ export function Button({
   disabled,
   children,
   className = '',
+  style,
   ...props
 }: ButtonProps) {
   const sizeClass = variant === 'link' ? '' : SIZES[size];
+  const extraStyle = variant === 'primary' ? { ...PRIMARY_STYLE, ...style } : style;
   return (
     <button
       {...props}
       disabled={disabled || loading}
       aria-busy={loading}
+      style={extraStyle}
       className={`${BASE} ${VARIANTS[variant]} ${sizeClass} ${className}`}
     >
       {loading ? (

@@ -1,6 +1,6 @@
 /**
  * components/ui/Badge.tsx
- * Shared badge/pill primitive.
+ * Shared badge/pill primitive — Sunset Arcane Forge theme.
  * Variants: neutral | blueprint | amber | success | danger | dry-run | outline
  */
 
@@ -17,22 +17,22 @@ interface BadgeProps {
 
 const DOT_COLORS: Record<BadgeVariant, string> = {
   neutral: 'bg-ink-muted',
-  blueprint: 'bg-blueprint',
-  amber: 'bg-forge-amber',
+  blueprint: 'bg-royal-violet',
+  amber: 'bg-sunset-peach',
   success: 'bg-success',
   danger: 'bg-danger',
-  'dry-run': 'bg-forge-amber',
+  'dry-run': 'bg-sunset-peach',
   outline: 'bg-ink-muted',
 };
 
 const VARIANTS: Record<BadgeVariant, string> = {
-  neutral: 'bg-surface-muted text-ink-secondary border border-border-soft',
-  blueprint: 'bg-blueprint-soft text-blueprint border border-blueprint/20',
-  amber: 'bg-amber-50 text-amber-700 border border-amber-200',
+  neutral: 'bg-surface-muted text-ink-muted border border-border-soft',
+  blueprint: 'bg-blueprint-soft text-royal-violet border border-border-default',
+  amber: 'bg-mist-pink text-rose-glow border border-rose-glow/30',
   success: 'bg-green-50 text-green-700 border border-green-200',
   danger: 'bg-red-50 text-red-700 border border-red-200',
-  'dry-run': 'bg-amber-50 text-amber-800 border border-amber-300 font-semibold',
-  outline: 'bg-transparent text-ink-secondary border border-border-default',
+  'dry-run': 'bg-mist-pink text-sunset-peach border border-sunset-peach/40 font-semibold',
+  outline: 'bg-transparent text-ink-muted border border-border-default',
 };
 
 export function Badge({ variant = 'neutral', dot = false, children, className = '' }: BadgeProps) {

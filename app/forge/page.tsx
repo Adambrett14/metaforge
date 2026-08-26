@@ -233,7 +233,7 @@ export default function ForgePage() {
             <section className="space-y-6">
               <div>
                 <h1 className="text-2xl font-bold text-ink mb-1">Scope Review</h1>
-                <p className="text-sm text-ink-secondary">Review what the Scoper found before moving to dialect and compilation.</p>
+                <p className="text-sm text-ink-muted">Review what the Scoper found before moving to dialect and compilation.</p>
               </div>
 
               {/* Provider run badge */}
@@ -250,8 +250,8 @@ export default function ForgePage() {
               ) : null}
 
               {/* One-job */}
-              <div className="border-l-4 border-blueprint pl-4 py-1">
-                <p className="text-xs font-semibold text-ink-secondary uppercase tracking-wide mb-1">One Job</p>
+              <div className="pl-4 py-1" style={{ borderLeft: '4px solid #D96BAF' }}>
+                <p className="text-xs font-semibold uppercase tracking-wide mb-1" style={{ color: '#5B2A86' }}>One Job</p>
                 <p className="text-base text-ink font-medium">{brief.one_job}</p>
               </div>
 
@@ -264,12 +264,12 @@ export default function ForgePage() {
 
               {/* Disciplines */}
               <div>
-                <p className="text-xs font-semibold text-ink-secondary uppercase tracking-wide mb-3">
+                <p className="text-xs font-semibold text-ink-muted uppercase tracking-wide mb-3">
                   Selected Disciplines ({brief.selected_disciplines.length})
                 </p>
                 <div className="space-y-2">
                   {brief.selected_disciplines.map((d) => (
-                    <div key={d.taxonomy_id} className="bg-surface border border-border-soft rounded-lg p-4 shadow-card">
+                    <div key={d.taxonomy_id} className="rounded-lg p-4 shadow-card" style={{ background: 'rgba(255,249,252,0.88)', border: '1px solid #E9D7F5', backdropFilter: 'blur(4px)' }}>
                       <div className="flex items-center gap-2 mb-2 flex-wrap">
                         <Badge
                           variant={
@@ -333,7 +333,7 @@ export default function ForgePage() {
             <section className="space-y-6">
               <div>
                 <h1 className="text-2xl font-bold text-ink mb-1">Prompt Type</h1>
-                <p className="text-sm text-ink-secondary">
+                <p className="text-sm text-ink-muted">
                   Select a prompt style. Recommended:{' '}
                   <span className="font-semibold text-ink">
                     {dialectChoice.selected === 'pipeline_instruction' ? 'Pipeline' : 'Persona'}
@@ -363,14 +363,18 @@ export default function ForgePage() {
                       key={value}
                       type="button"
                       onClick={() => setSelectedDialect(value)}
-                      className={`text-left rounded-lg border-2 p-5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring ${
-                        isSelected
-                          ? 'border-blueprint bg-blueprint-soft'
-                          : 'border-border-soft bg-surface hover:border-border-default'
-                      }`}
+                      className="text-left rounded-lg p-5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                      style={isSelected ? {
+                        border: '2px solid #5B2A86',
+                        background: '#F0E6FF',
+                        boxShadow: '0 0 0 3px rgba(91,42,134,0.12)',
+                      } : {
+                        border: '2px solid #E9D7F5',
+                        background: 'rgba(255,249,252,0.88)',
+                      }}
                     >
                       <div className="flex items-center gap-2 mb-2">
-                        <span className={`text-sm font-semibold ${isSelected ? 'text-blueprint' : 'text-ink'}`}>
+                        <span className="text-sm font-semibold" style={{ color: isSelected ? '#3B245C' : '#241638' }}>
                           {label}
                         </span>
                         {isRecommended && (
@@ -380,7 +384,7 @@ export default function ForgePage() {
                           <Badge variant="amber">override</Badge>
                         )}
                       </div>
-                      <p className={`text-xs leading-relaxed ${isSelected ? 'text-blueprint/80' : 'text-ink-secondary'}`}>
+                      <p className="text-xs leading-relaxed" style={{ color: isSelected ? '#5B2A86' : '#7B668E' }}>
                         {desc}
                       </p>
                     </button>
@@ -400,7 +404,8 @@ export default function ForgePage() {
             <section className="py-20 text-center space-y-4">
               <div className="flex justify-center">
                 <svg
-                  className="animate-spin h-8 w-8 text-blueprint"
+                  className="animate-spin h-8 w-8"
+                  style={{ color: '#D96BAF' }}
                   xmlns="http://www.w3.org/2000/svg"
                   fill="none"
                   viewBox="0 0 24 24"
@@ -419,8 +424,8 @@ export default function ForgePage() {
           {step === 'prompt_ready' && compiled && (
             <section className="space-y-6">
               <div>
-                <h1 className="text-2xl font-bold text-ink mb-1">Blueprint Ready</h1>
-                <p className="text-sm text-ink-secondary">Your AI co-worker system prompt has been compiled.</p>
+                <h1 className="text-2xl font-bold text-ink mb-1">Blueprint Forged</h1>
+                <p className="text-sm text-ink-muted">Your AI co-worker system prompt has been compiled.</p>
               </div>
 
               {/* Two-column layout */}
@@ -454,7 +459,7 @@ export default function ForgePage() {
 
                   {/* Collapsibles */}
                   {compiled.design_notes.length > 0 && (
-                    <Collapsible title="Design Notes" count={compiled.design_notes.length}>
+                    <Collapsible title="Forge Notes" count={compiled.design_notes.length}>
                       <ul className="list-disc list-inside space-y-1 text-sm text-ink">
                         {compiled.design_notes.map((n, i) => <li key={i}>{n}</li>)}
                       </ul>
@@ -484,7 +489,7 @@ export default function ForgePage() {
 
                   {/* Compile diagnostics */}
                   {compileDiagnostics && (
-                    <Collapsible title="Compile Diagnostics" defaultOpen={false}>
+                    <Collapsible title="Forge Diagnostics" defaultOpen={false}>
                       <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 font-mono text-xs text-ink-secondary">
                         <dt className="font-sans font-semibold text-ink">Provider</dt>
                         <dd>{String(compileDiagnostics.provider ?? '—')}</dd>
@@ -648,13 +653,18 @@ function StepIndicator({ current }: { current: Step }) {
         return (
           <div key={i} className="flex items-center gap-2" role="listitem">
             <span
-              className={`text-xs px-3 py-1 rounded-full font-medium transition-colors ${
-                isActive
-                  ? 'bg-blueprint text-white'
-                  : isDone
-                  ? 'bg-surface-muted text-ink-secondary border border-border-soft'
-                  : 'text-ink-muted'
-              }`}
+              className="text-xs px-3 py-1 rounded-full font-medium transition-colors"
+              style={isActive ? {
+                background: 'linear-gradient(135deg, #5B2A86, #3B245C)',
+                color: '#FFF9FC',
+                boxShadow: '0 1px 4px rgba(91,42,134,0.30)',
+              } : isDone ? {
+                background: '#F0E6FF',
+                color: '#5B2A86',
+                border: '1px solid #D8B8F0',
+              } : {
+                color: '#7B668E',
+              }}
             >
               {isDone && !isActive ? '✓ ' : ''}{s.label}
             </span>
