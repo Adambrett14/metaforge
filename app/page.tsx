@@ -54,14 +54,14 @@ export default function HomePage() {
                     className="text-xs font-semibold uppercase tracking-widest mb-3"
                     style={{ color: '#D96BAF' }}
                   >
-                    AI Builders Challenge · Wildcard: Future of Work
+                    MetaForge · AI Co-Worker Blueprint Studio
                   </p>
                   <h1 className="text-4xl font-bold text-ink leading-tight mb-4">
-                    Forge auditable AI<br className="hidden sm:block" /> co-worker blueprints
+                    Build an AI assistant<br className="hidden sm:block" /> for a specific job
                   </h1>
                   <p className="text-lg text-ink-secondary max-w-lg leading-relaxed mb-8">
-                    Turn a rough AI-worker idea into a scoped, testable, exportable system
-                    prompt — then validate the generated co-worker live.
+                    Describe a task, build a system prompt and test it in a conversation.
+                    Start with hosted Gemma 4 31B or use your own OpenAI key.
                   </p>
                   <div className="flex flex-wrap gap-3">
                     <Link
@@ -86,7 +86,7 @@ export default function HomePage() {
                       ✦ Surprise Me
                     </Link>
                     <Link
-                      href="/intake"
+                      href="/intake?sample=launchops"
                       className="inline-flex items-center justify-center h-11 px-[18px] text-deep-plum text-sm font-medium rounded-md transition-colors hover:bg-surface-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring focus-visible:ring-offset-2"
                       style={{
                         background: '#FFF9FC',
@@ -222,12 +222,11 @@ export default function HomePage() {
                 LaunchOps War Room Copilot
               </h3>
               <p className="text-sm text-ink-secondary leading-relaxed mb-4">
-                Turns messy launch notes into a critical path, 48-hour sprint plan, surfaced
-                blockers, and explicit risks — with no invented owners or deadlines. Generated
-                entirely inside MetaForge using the discipline taxonomy and PIPEFORGE compiler.
+                Start with a sample brief for a launch planner. Ask it to map the next
+                48 hours, flag blockers and identify tasks that still need an owner.
               </p>
               <Link
-                href="/intake"
+                href="/intake?sample=launchops"
                 className="text-sm font-medium hover:underline"
                 style={{ color: '#D96BAF' }}
               >

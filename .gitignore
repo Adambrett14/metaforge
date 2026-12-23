@@ -1,7 +1,8 @@
 # ── Secrets ──────────────────────────────────────────────────────────────────
-.env.local
+.env
+.env.*
+!.env.template
 *.env.local
-.env.*.local
 
 # ── Private prompt IP and personal details — NEVER COMMIT ────────────────────
 # Raw source prompts are user IP. Public repo gets adapted templates only.
@@ -35,3 +36,4 @@ next-env.d.ts
 
 # ── Vercel (not used in v1, preemptive) ───────────────────────────────────────
 .vercel
+debug.log

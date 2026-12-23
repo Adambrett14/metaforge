@@ -3,16 +3,13 @@
  * Scoping Agent domain logic — builds scope prompt, calls provider, parses brief.
  * SERVER-SIDE ONLY.
  *
- * Taxonomy budget:
- *   Full index = 2,553 entries ≈ 247K tokens — exceeds all practical model context windows.
- *   Shortlist prefilter (relevanceShortlist) selects up to MAX_INDEX_ENTRIES_WATSONX
- *   entries by scoring against intake text, used for watsonx.
- *   Poe uses the same shortlist for consistency (can be raised if needed).
- *   Diagnostics always report both taxonomy_index_count (full) and taxonomy_index_used_count.
+ * Score the full taxonomy locally and send only a shortlist. Diagnostics
+ * include both counts so the UI can show how much context the model saw.
  */
 
 import fs from 'fs';
 import path from 'path';
+import type { z } from 'zod';
 import type { ProviderClient, ProviderMetadata } from '@/lib/providers/types';
 import type { IntakeSpecInput } from '@/lib/schemas/intake.schema';
 import type { TaxonomyIndexEntry } from '@/lib/domain/taxonomy';
@@ -27,12 +24,6 @@ export type StakesTier = 'tier0' | 'tier1' | 'tier2' | 'tier3';
 
 // ── Taxonomy budget cap ───────────────────────────────────────────────────────
 
-/**
- * Maximum number of taxonomy index entries to send per LLM call.
- * Full index (2,553 entries) is ~984KB JSON / ~247K tokens — far beyond any
- * practical context window. This cap keeps the scoper prompt within ~8K tokens.
- * The UI shows both the full count and the used count via diagnostics.
- */
 const MAX_INDEX_ENTRIES = 120;
 
 // ── Prompt template loader ────────────────────────────────────────────────────
@@ -53,6 +44,21 @@ function loadScopeTemplate(): string {
 
 // ── Relevance shortlist ───────────────────────────────────────────────────────
 
+const STOP_WORDS = new Set(
+  'also and are before between beyond both but can could does each for from has have into like may must not only other should such that the their then they this those through use used using want where when who will with within without would'.split(' ')
+);
+
+function intakeTerms(text: string): Set<string> {
+  const terms = new Set<string>();
+  for (const word of text.toLowerCase().split(/\W+/)) {
+    if (word.length < 3 || STOP_WORDS.has(word)) continue;
+    terms.add(word);
+    // Include simple singular variants, e.g. "decisions" → "Decision science".
+    if (word.length > 4 && /[^sui]s$/.test(word)) terms.add(word.slice(0, -1));
+  }
+  return terms;
+}
+
 /**
  * Scores taxonomy index entries against intake text and returns the top N.
  *
@@ -70,31 +76,31 @@ export function relevanceShortlist(
 ): TaxonomyIndexEntry[] {
   if (entries.length <= limit) return entries;
 
-  // Build a normalised token set from all intake text fields
-  const intakeText = [
-    intake.project_name,
-    intake.target_ai_worker_name ?? '',
+  // A direct job match should outweigh incidental words in privacy or style notes.
+  const jobText = [
     intake.raw_concept,
     intake.target_users,
     intake.core_problem,
     intake.desired_outcome,
+  ].join(' ');
+  const jobTerms = intakeTerms(jobText);
+  const intakeTokens = intakeTerms([
+    jobText,
+    intake.project_name,
+    intake.target_ai_worker_name ?? '',
     intake.must_feel_like ?? '',
     intake.platform_context ?? '',
     intake.privacy_notes ?? '',
     intake.risk_notes ?? '',
     ...(intake.constraints ?? []),
     ...(intake.non_negotiables ?? []),
-  ]
-    .join(' ')
-    .toLowerCase();
-
-  const intakeTokens = new Set(intakeText.split(/\W+/).filter((t) => t.length > 2));
+  ].join(' '));
 
   function score(e: TaxonomyIndexEntry): number {
     let s = 0;
     // Name words
     for (const w of e.name.toLowerCase().split(/\W+/)) {
-      if (w.length > 2 && intakeTokens.has(w)) s += 3;
+      if (intakeTokens.has(w)) s += jobTerms.has(w) ? 9 : 3;
     }
     // Tags
     for (const tag of e.tags ?? []) {
@@ -126,12 +132,12 @@ export function buildScopePrompt(
 ): string {
   const template = loadScopeTemplate();
 
+  // Index summaries and tags repeat the path already encoded in each ID.
+  // Keep them for local scoring, but omit them from the model input.
   const compactIndex = taxonomyIndex.map((e) => ({
     id: e.id,
     name: e.name,
     category: e.parent_category,
-    summary: e.short_summary,
-    tags: e.tags,
   }));
 
   const intakeFields = {
@@ -150,60 +156,96 @@ export function buildScopePrompt(
     preferred_dialect: intake.preferred_dialect,
   };
 
-  return template
-    .replace('{{TAXONOMY_INDEX}}', JSON.stringify(compactIndex, null, 2))
-    .replace('{{INTAKE_SPEC}}', JSON.stringify(intakeFields, null, 2));
+  return fillPromptInputs(template, { TAXONOMY_INDEX: compactIndex, INTAKE_SPEC: intakeFields });
 }
 
-// ── JSON fence extractor ──────────────────────────────────────────────────────
+// Replace only template tokens. Treat dollar signs and placeholders in input
+// as data, and keep JSON strings from closing the template's input tags.
+export function fillPromptInputs(template: string, inputs: Record<string, unknown>): string {
+  return template.replace(/\{\{([A-Z_]+)\}\}/g, (_, key: string) =>
+    JSON.stringify(inputs[key]).replaceAll('<', '\\u003c')
+  );
+}
+
+// ── JSON handling shared by the Scoper and Compiler ───────────────────────────
 
 export function extractJsonFence(rawText: string): string | null {
-  // Match the first ```json ... ``` block
-  const match = rawText.match(/```json\s*([\s\S]*?)```/);
-  return match ? match[1].trim() : null;
+  const match = rawText.match(/```(?:json)?\s*(\{[\s\S]*?\})\s*```/i);
+  return match?.[1] ?? null;
+}
+
+export type ParseFailure = { ok: false; raw_excerpt: string; repair_attempted: boolean; error: string };
+
+export function parseGeneratedJson<T>(
+  rawText: string,
+  schema: z.ZodType<T>
+): { ok: true; data: T } | ParseFailure {
+  const text = rawText.trim();
+  // A compiled prompt can itself contain Markdown fences. Prefer raw JSON.
+  const json = text.startsWith('{') ? text : extractJsonFence(text) ?? text;
+  const failure = (error: string): ParseFailure => ({
+    ok: false,
+    raw_excerpt: json.slice(0, 500),
+    repair_attempted: false,
+    error,
+  });
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(json);
+  } catch {
+    return failure('Invalid JSON. Escape quotes and line breaks inside strings, and close every array and object.');
+  }
+
+  const result = schema.safeParse(parsed);
+  if (!result.success) {
+    const issues = result.error.issues.slice(0, 5)
+      .map((issue) => `${issue.path.join('.') || 'root'}: ${issue.message}`);
+    return failure(`Schema validation failed: ${issues.join('; ')}`);
+  }
+  return { ok: true, data: result.data };
+}
+
+// Only invalid model content gets a second call. Provider errors propagate.
+export async function callWithJsonRepair<T extends { ok: true } | ParseFailure>(
+  provider: ProviderClient,
+  model: string,
+  prompt: string,
+  parse: (text: string) => T
+): Promise<{ result: T | ParseFailure; metadata: ProviderMetadata }> {
+  const request = { provider: provider.name, model };
+  const user = { role: 'user' as const, content: prompt };
+  const first = await provider.call({ ...request, messages: [user] });
+  const result = parse(first.text);
+  if (result.ok || !first.metadata.success) return { result, metadata: first.metadata };
+
+  const repair = await provider.call({
+    ...request,
+    messages: [
+      user,
+      { role: 'assistant', content: first.text },
+      {
+        role: 'user',
+        content: `Correct the previous response. ${result.error}\nReturn the entire corrected JSON object using the original field names and types. No Markdown or commentary.`,
+      },
+    ],
+  });
+  const corrected = parse(repair.text);
+  return {
+    result: corrected.ok ? corrected : { ...corrected, repair_attempted: true },
+    metadata: repair.metadata,
+  };
 }
 
 // ── ScopingBrief parser ───────────────────────────────────────────────────────
 
 export type ScopeParseResult =
   | { ok: true; brief: ScopingBriefData; metadata?: ProviderMetadata; taxonomy_index_count?: number; taxonomy_index_used_count?: number }
-  | { ok: false; raw_excerpt: string; repair_attempted: boolean; error: string };
+  | ParseFailure;
 
 export function parseScopingBrief(rawText: string): ScopeParseResult {
-  const fenced = extractJsonFence(rawText);
-
-  if (!fenced) {
-    return {
-      ok: false,
-      raw_excerpt: rawText.slice(0, 500),
-      repair_attempted: false,
-      error: 'No JSON code fence found in Scoper response.',
-    };
-  }
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(fenced);
-  } catch (e) {
-    return {
-      ok: false,
-      raw_excerpt: fenced.slice(0, 500),
-      repair_attempted: false,
-      error: `JSON parse failed: ${e instanceof Error ? e.message : String(e)}`,
-    };
-  }
-
-  const result = ScopingBriefSchema.safeParse(parsed);
-  if (!result.success) {
-    return {
-      ok: false,
-      raw_excerpt: fenced.slice(0, 500),
-      repair_attempted: false,
-      error: `Schema validation failed: ${result.error.issues.map((i) => i.message).join('; ')}`,
-    };
-  }
-
-  return { ok: true, brief: result.data };
+  const result = parseGeneratedJson(rawText, ScopingBriefSchema);
+  return result.ok ? { ok: true, brief: result.data } : result;
 }
 
 // ── Scoper call ───────────────────────────────────────────────────────────────
@@ -217,54 +259,12 @@ export async function scoperCall(
   const prompt = buildScopePrompt(intake, shortlist);
   const model = resolveModel('scoper', provider.name);
 
-  const response = await provider.call({
-    provider: provider.name,
-    model,
-    messages: [{ role: 'user', content: prompt }],
-  });
-
-  const firstAttempt = parseScopingBrief(response.text);
-  if (firstAttempt.ok) {
-    return {
-      ...firstAttempt,
-      metadata: response.metadata,
-      taxonomy_index_count: fullIndex.length,
-      taxonomy_index_used_count: shortlist.length,
-    };
-  }
-
-  // One-shot repair attempt
-  const repairPrompt = `The previous response did not produce valid JSON matching the required ScopingBrief schema.
-
-Previous response excerpt:
-${response.text.slice(0, 800)}
-
-Return ONLY a corrected JSON object inside a \`\`\`json code fence. No prose before or after the fence. The JSON must exactly match the required schema.`;
-
-  const repairResponse = await provider.call({
-    provider: provider.name,
-    model,
-    messages: [
-      { role: 'user', content: prompt },
-      { role: 'assistant', content: response.text },
-      { role: 'user', content: repairPrompt },
-    ],
-  });
-
-  const repairAttempt = parseScopingBrief(repairResponse.text);
-  if (repairAttempt.ok) {
-    return {
-      ...repairAttempt,
-      metadata: repairResponse.metadata,
-      taxonomy_index_count: fullIndex.length,
-      taxonomy_index_used_count: shortlist.length,
-    };
-  }
-
+  const { result, metadata } = await callWithJsonRepair(provider, model, prompt, parseScopingBrief);
+  if (!result.ok) return result;
   return {
-    ok: false,
-    raw_excerpt: repairResponse.text.slice(0, 500),
-    repair_attempted: true,
-    error: repairAttempt.error,
+    ...result,
+    metadata,
+    taxonomy_index_count: fullIndex.length,
+    taxonomy_index_used_count: shortlist.length,
   };
 }

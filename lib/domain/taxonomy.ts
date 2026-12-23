@@ -99,13 +99,6 @@ export function getTaxonomyEntries(ids: string[]): TaxonomyEntry[] {
   const idSet = new Set(ids);
   const found = all.filter((e) => idSet.has(e.id));
 
-  // Warn about any IDs not found — never silently drop them
-  const foundIds = new Set(found.map((e) => e.id));
-  for (const id of ids) {
-    if (!foundIds.has(id)) {
-      console.warn(`[taxonomy] Requested discipline ID not found: "${id}"`);
-    }
-  }
-
+  // Omit unknown IDs without logging user-submitted data.
   return found;
 }

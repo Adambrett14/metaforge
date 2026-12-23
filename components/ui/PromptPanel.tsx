@@ -43,7 +43,7 @@ export function PromptPanel({
       {/* Dry-run banner */}
       {isDryRun && (
         <Alert variant="dry-run" className="rounded-none border-0 border-b border-sunset-peach/30">
-          This is fixture data for UI testing only. Not real AI output.
+          This prewritten MeetingOps prompt uses no AI credits.
         </Alert>
       )}
 
@@ -75,7 +75,7 @@ export function PromptPanel({
             <span className="inline-flex items-center gap-1 h-5 px-2 rounded-full text-xs font-medium border"
               style={{ background: isDryRun ? 'rgba(246,169,143,0.15)' : 'rgba(255,255,255,0.08)', borderColor: isDryRun ? 'rgba(246,169,143,0.4)' : 'rgba(233,215,245,0.3)', color: isDryRun ? '#F6A98F' : '#E9D7F5' }}>
               {!isDryRun && <span className="inline-block h-1.5 w-1.5 rounded-full bg-magic-cyan flex-shrink-0" />}
-              {isDryRun ? 'Dry Run' : provider}
+              {isDryRun ? 'MeetingOps preview' : provider}
               {model && !isDryRun ? ` · ${model}` : ''}
             </span>
           )}

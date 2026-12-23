@@ -4,16 +4,17 @@
  *
  * CORRECTION (M3): per-message metadata is stored on every assistant message,
  * not just at the transcript level. run_type is distinct from provider:
- *   provider: 'poe' | 'watsonx' | 'dry_run' | 'other'
+ *   provider: 'ollama' | 'openai' | 'dry_run'
  *   run_type: 'real_llm' | 'dry_run'
  */
 
 import { z } from 'zod';
+import { PROVIDERS } from '@/lib/providers/types';
 
 // ── Per-message metadata (stored on every assistant message) ─────────────────
 
 export const MessageMetadataSchema = z.object({
-  provider: z.enum(['poe', 'watsonx', 'dry_run', 'other']),
+  provider: z.enum(PROVIDERS),
   model: z.string(),
   timestamp: z.string(),
   prompt_version: z.string(),

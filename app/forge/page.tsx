@@ -6,7 +6,6 @@
  * sessionStorage keys: metaforge_intake, metaforge_brief, metaforge_dialect, metaforge_compiled
  *
  * Visual redesign: Sub-Task 6 — Blueprint Studio aesthetic.
- * Logic unchanged.
  */
 
 import { useEffect, useState } from 'react';
@@ -18,22 +17,14 @@ import Badge from '@/components/ui/Badge';
 import Alert from '@/components/ui/Alert';
 import Collapsible from '@/components/ui/Collapsible';
 import PromptPanel from '@/components/ui/PromptPanel';
+import ProviderSelector from '@/components/providers/ProviderSelector';
+import { RequestError, useProviderSession } from '@/components/providers/ProviderSession';
 import { recommendDialect, applyUserDialectOverride as _applyUserDialectOverride, type DialectChoice, type DialectType } from '@/lib/domain/dialect';
 import type { ScopingBriefData } from '@/lib/schemas/scoping.schema';
 import type { CompiledPromptPackageData } from '@/lib/schemas/compiledPrompt.schema';
 
 type Step = 'scope_review' | 'dialect' | 'compiling' | 'prompt_ready' | 'error';
 type ForgeDiagnostics = Record<string, unknown>;
-
-/** Structured error surfaced from API — safe, no secrets */
-type ForgeError = {
-  message: string;
-  provider?: string;
-  model?: string;
-  stage?: string;
-  type?: string;
-  raw_excerpt?: string;
-};
 
 const STAKES_LABELS: Record<string, string> = {
   tier0: 'Tier 0 — Low risk',
@@ -51,6 +42,7 @@ type ScopeMeta = {
 
 export default function ForgePage() {
   const router = useRouter();
+  const { provider, post, ready } = useProviderSession();
   const [step, setStep] = useState<Step>('scope_review');
   const [brief, setBrief] = useState<ScopingBriefData | null>(null);
   const [scopeMeta, setScopeMeta] = useState<ScopeMeta | null>(null);
@@ -58,8 +50,10 @@ export default function ForgePage() {
   const [selectedDialect, setSelectedDialect] = useState<DialectType>('pipeline_instruction');
   const [compiled, setCompiled] = useState<CompiledPromptPackageData | null>(null);
   const [compileDiagnostics, setCompileDiagnostics] = useState<ForgeDiagnostics | null>(null);
-  const [error, setError] = useState<ForgeError | null>(null);
-  const [, setCompiling] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const preview = provider === 'dry_run';
+  const canCompile = ready && (!preview || scopeMeta?.dry_run);
+  const activeDialect = preview ? 'pipeline_instruction' : selectedDialect;
   const [copied, setCopied] = useState(false);
 
   // Read brief + scope metadata from sessionStorage on mount
@@ -83,7 +77,7 @@ export default function ForgePage() {
   }, [router]);
 
   function startOver() {
-    ['metaforge_intake', 'metaforge_brief', 'metaforge_dialect', 'metaforge_compiled', 'metaforge_scope_meta'].forEach(
+    ['metaforge_intake', 'metaforge_brief', 'metaforge_dialect', 'metaforge_compiled', 'metaforge_scope_meta', 'metaforge_transcript'].forEach(
       (k) => sessionStorage.removeItem(k)
     );
     router.push('/intake');
@@ -102,46 +96,22 @@ export default function ForgePage() {
 
   // ── Step 2 → 3: compile ───────────────────────────────────────────────────
 
-  async function runCompile(choiceOverride?: DialectChoice) {
-    const effectiveChoice = choiceOverride ?? dialectChoice;
-    if (!brief || !effectiveChoice) return;
-    setCompiling(true);
+  async function runCompile(choice: DialectChoice) {
+    if (!brief || !canCompile) return;
     setStep('compiling');
     setError(null);
 
     try {
-      const res = await fetch('/api/forge/compile', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ brief, dialectChoice: effectiveChoice }),
-      });
-
-      const data = await res.json();
-
-      if (data.error) {
-        const e = typeof data.error === 'object' ? data.error as Record<string, unknown> : null;
-        setError({
-          message: e ? String(e.user_message ?? 'Compiler failed. Please try again.') : String(data.error),
-          provider: e ? String(e.provider ?? '') : '',
-          model: e ? String(e.model ?? '') : '',
-          stage: e ? String(e.stage ?? 'compiler') : 'compiler',
-          type: e ? String(e.type ?? '') : '',
-          raw_excerpt: e && typeof e.raw_excerpt === 'string' ? e.raw_excerpt.slice(0, 300) : undefined,
-        });
-        setStep('error');
-        return;
-      }
-
-      const pkg = data.compiled as CompiledPromptPackageData;
-      setCompiled(pkg);
-      if (data.diagnostics) setCompileDiagnostics(data.diagnostics as ForgeDiagnostics);
-      sessionStorage.setItem('metaforge_compiled', JSON.stringify(pkg));
+      const data = await post('/api/forge/compile', { brief, dialectChoice: choice });
+      if (!data.compiled) throw new Error();
+      setCompiled(data.compiled);
+      setCompileDiagnostics(data.diagnostics ?? null);
+      sessionStorage.removeItem('metaforge_transcript');
+      sessionStorage.setItem('metaforge_compiled', JSON.stringify(data.compiled));
       setStep('prompt_ready');
-    } catch {
-      setError({ message: 'Network error — could not reach the Compiler.', stage: 'compiler' });
+    } catch (err) {
+      setError(err instanceof RequestError ? err.message : 'Could not load the compiled prompt. Please try again.');
       setStep('error');
-    } finally {
-      setCompiling(false);
     }
   }
 
@@ -149,11 +119,10 @@ export default function ForgePage() {
     if (!brief || !dialectChoice) return;
     // Build final choice: if user changed the bubble selection, record it as an override
     let choice: DialectChoice;
-    if (selectedDialect === dialectChoice.selected) {
+    if (activeDialect === dialectChoice.selected) {
       choice = dialectChoice;
     } else {
-      choice = _applyUserDialectOverride(dialectChoice, selectedDialect);
-      setDialectChoice(choice);
+      choice = _applyUserDialectOverride(dialectChoice, activeDialect);
       sessionStorage.setItem('metaforge_dialect', JSON.stringify(choice));
     }
     runCompile(choice);
@@ -239,7 +208,7 @@ export default function ForgePage() {
               {/* Provider run badge */}
               {scopeMeta?.dry_run ? (
                 <Alert variant="dry-run">
-                  This scoping result is fixture data for UI testing. Configure a real provider to generate an actual scoping brief.
+                  This is the sample MeetingOps brief. You can preview its existing prompt or compile a new one with a live model.
                 </Alert>
               ) : scopeMeta?.provider ? (
                 <div className="border border-border-soft bg-surface-muted rounded-md px-4 py-2 text-xs text-ink-secondary font-mono">
@@ -321,7 +290,7 @@ export default function ForgePage() {
                 </Collapsible>
               )}
 
-              <div className="flex justify-between pt-2">
+              <div className="flex flex-wrap gap-2 justify-between pt-2">
                 <Button variant="ghost" onClick={startOver}>← Start Over</Button>
                 <Button variant="primary" onClick={acceptDialect}>Continue to Prompt Type →</Button>
               </div>
@@ -356,14 +325,16 @@ export default function ForgePage() {
                     desc: 'Voice-heavy assistants: coaches, mentors, companions, and brand-voice bots. Shapes every response with character and tone.',
                   },
                 ] as { value: DialectType; label: string; desc: string }[]).map(({ value, label, desc }) => {
-                  const isSelected = selectedDialect === value;
+                  const isSelected = activeDialect === value;
                   const isRecommended = dialectChoice.selected === value;
                   return (
                     <button
                       key={value}
                       type="button"
+                      disabled={preview && value !== 'pipeline_instruction'}
+                      aria-pressed={isSelected}
                       onClick={() => setSelectedDialect(value)}
-                      className="text-left rounded-lg p-5 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
+                      className="text-left rounded-lg p-5 transition-all disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring"
                       style={isSelected ? {
                         border: '2px solid #5B2A86',
                         background: '#F0E6FF',
@@ -392,9 +363,10 @@ export default function ForgePage() {
                 })}
               </div>
 
-              <div className="flex justify-between pt-2">
+              <ProviderSelector allowPreview={Boolean(scopeMeta?.dry_run)} />
+              <div className="flex flex-wrap gap-2 justify-between pt-2">
                 <Button variant="ghost" onClick={startOver}>← Start Over</Button>
-                <Button variant="primary" onClick={handleCompile}>Compile →</Button>
+                <Button variant="primary" onClick={handleCompile} disabled={!canCompile}>Compile →</Button>
               </div>
             </section>
           )}
@@ -590,38 +562,12 @@ export default function ForgePage() {
           {/* ── ERROR ── */}
           {step === 'error' && (
             <section className="space-y-4 py-8 max-w-xl">
-              <Alert variant="error" title="Something went wrong">
-                <p>{error?.message ?? 'An unexpected error occurred.'}</p>
-                {(error?.provider || error?.stage || error?.model) && (
-                  <p className="mt-1 text-xs font-mono opacity-80">
-                    {[
-                      error.stage && `stage: ${error.stage}`,
-                      error.provider && `provider: ${error.provider}`,
-                      error.model && `model: ${error.model}`,
-                      error.type && `type: ${error.type}`,
-                    ].filter(Boolean).join(' · ')}
-                  </p>
-                )}
-                {error?.raw_excerpt && (
-                  <details className="mt-2">
-                    <summary className="text-xs cursor-pointer opacity-70">Response excerpt</summary>
-                    <pre className="mt-1 text-xs whitespace-pre-wrap break-words opacity-70">{error.raw_excerpt}</pre>
-                  </details>
-                )}
+              <Alert variant="error" title="Could not compile this prompt">
+                {error}
               </Alert>
-              <p className="text-sm text-ink-secondary">
-                Suggestion:{' '}
-                {error?.type === 'auth_failed'
-                  ? 'Check your WATSONX_API_KEY and WATSONX_PROJECT_ID in .env.local.'
-                  : error?.type === 'rate_limited'
-                  ? 'Wait a moment, then retry. Or switch to a different provider in .env.local.'
-                  : error?.type === 'parser_error'
-                  ? 'The model response did not match the expected format. Retry or switch providers.'
-                  : 'Switch provider in .env.local (set DEFAULT_PROVIDER=poe), or retry.'}
-              </p>
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <Button variant="primary" onClick={() => { setError(null); setStep('dialect'); }}>
-                  Retry compile
+                  Back to prompt and model
                 </Button>
                 <Button variant="secondary" onClick={startOver}>Start Over</Button>
               </div>

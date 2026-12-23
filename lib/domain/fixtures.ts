@@ -34,8 +34,8 @@ export const FIXTURE_SCOPING_BRIEF: ScopingBriefData = {
     'Errors — such as hallucinated owners or missed decisions — cause real team confusion and process failures.',
   selected_disciplines: [
     {
-      taxonomy_id: 'meeting-facilitation',
-      name: 'Meeting Facilitation',
+      taxonomy_id: 'social-science-business-operations-management',
+      name: 'Operations management',
       reason:
         'Core discipline for structuring meeting outputs: agendas, action capture, decision records, and follow-up hygiene.',
       contribution_to_bot:
@@ -43,8 +43,8 @@ export const FIXTURE_SCOPING_BRIEF: ScopingBriefData = {
       priority: 'core',
     },
     {
-      taxonomy_id: 'project-management',
-      name: 'Project Management',
+      taxonomy_id: 'social-science-interdisciplinary-studies-organizational-studies-project-management',
+      name: 'Project management',
       reason:
         'Action items must include owners, due dates (where available), and priority signals aligned with project tracking conventions.',
       contribution_to_bot:
@@ -52,8 +52,8 @@ export const FIXTURE_SCOPING_BRIEF: ScopingBriefData = {
       priority: 'core',
     },
     {
-      taxonomy_id: 'decision-science',
-      name: 'Decision Science',
+      taxonomy_id: 'social-science-business-decision-science',
+      name: 'Decision science',
       reason:
         'Decisions must be clearly distinguished from options, recommendations, and tabled items.',
       contribution_to_bot:
@@ -61,8 +61,8 @@ export const FIXTURE_SCOPING_BRIEF: ScopingBriefData = {
       priority: 'core',
     },
     {
-      taxonomy_id: 'organizational-communication',
-      name: 'Organizational Communication',
+      taxonomy_id: 'applied-science-journalism-media-studies-and-communication-communication-studies-organizational-communication',
+      name: 'Organizational communication',
       reason:
         'The output must be readable and shareable across team roles without requiring specialist knowledge.',
       contribution_to_bot:
@@ -70,8 +70,8 @@ export const FIXTURE_SCOPING_BRIEF: ScopingBriefData = {
       priority: 'supporting',
     },
     {
-      taxonomy_id: 'risk-management',
-      name: 'Risk Management',
+      taxonomy_id: 'social-science-business-risk-management-and-insurance',
+      name: 'Risk management and insurance',
       reason:
         'Risks surfaced in meeting notes — even informally — must be captured and flagged, not omitted.',
       contribution_to_bot:

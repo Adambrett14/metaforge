@@ -7,18 +7,20 @@
  * Never exports API keys. Includes transcript if present.
  *
  * Visual redesign: Sub-Task 8 — three format cards, token classes, AppShell.
- * Logic unchanged.
  */
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import Nav from '@/components/layout/Nav';
 import AppShell from '@/components/layout/AppShell';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import Alert from '@/components/ui/Alert';
-import type { CompiledPromptPackageData } from '@/lib/schemas/compiledPrompt.schema';
-import type { TestBenchTranscriptData } from '@/lib/schemas/transcript.schema';
+import { CompiledPromptPackageSchema, type CompiledPromptPackageData } from '@/lib/schemas/compiledPrompt.schema';
+import { IntakeSpecSchema, type IntakeSpecInput } from '@/lib/schemas/intake.schema';
+import { ScopingBriefSchema, type ScopingBriefData } from '@/lib/schemas/scoping.schema';
+import { TestBenchTranscriptSchema, type TestBenchTranscriptData } from '@/lib/schemas/transcript.schema';
 import {
   buildExportBundle,
   exportToMarkdown,
@@ -28,6 +30,8 @@ import {
 export default function ExportPage() {
   const router = useRouter();
   const [compiled, setCompiled] = useState<CompiledPromptPackageData | null>(null);
+  const [intake, setIntake] = useState<IntakeSpecInput | null>(null);
+  const [brief, setBrief] = useState<ScopingBriefData | null>(null);
   const [transcript, setTranscript] = useState<TestBenchTranscriptData | null>(null);
   const [copiedPrompt, setCopiedPrompt] = useState(false);
   const [copiedJson, setCopiedJson] = useState(false);
@@ -36,10 +40,18 @@ export default function ExportPage() {
   useEffect(() => {
     setHasMounted(true);
     try {
-      const rawCompiled = sessionStorage.getItem('metaforge_compiled');
-      if (rawCompiled) setCompiled(JSON.parse(rawCompiled));
+      const pkg = CompiledPromptPackageSchema.parse(JSON.parse(sessionStorage.getItem('metaforge_compiled') ?? 'null'));
+      const scope = ScopingBriefSchema.parse(JSON.parse(sessionStorage.getItem('metaforge_brief') ?? 'null'));
+      const spec = IntakeSpecSchema.parse(JSON.parse(sessionStorage.getItem('metaforge_intake') ?? 'null'));
+      if (scope.id !== pkg.scoping_brief_id) return;
+      setCompiled(pkg);
+      setBrief(scope);
+      setIntake(spec);
       const rawTranscript = sessionStorage.getItem('metaforge_transcript');
-      if (rawTranscript) setTranscript(JSON.parse(rawTranscript));
+      if (rawTranscript) {
+        const saved = TestBenchTranscriptSchema.parse(JSON.parse(rawTranscript));
+        if (saved.compiled_prompt_id === pkg.id) setTranscript(saved);
+      }
     } catch { /* non-fatal */ }
   }, []);
 
@@ -52,13 +64,8 @@ export default function ExportPage() {
   }
 
   function getBundle() {
-    if (!compiled) return null;
-    return buildExportBundle(
-      { project_name: compiled.title, raw_concept: '', target_users: '', core_problem: '', desired_outcome: '', constraints: [], non_negotiables: [], preferred_dialect: 'auto' },
-      { one_job: '', user_goal: '', end_users: '', core_workflow: '', stakes_tier: 'tier1', stakes_reason: '', selected_disciplines: [], assumptions: [], open_questions: [], must_have_capabilities: [], should_have_capabilities: [], out_of_scope: [], recommended_dialect: 'pipeline_instruction', recommendation_reason: '' },
-      compiled,
-      transcript ? [transcript] : []
-    );
+    if (!compiled || !intake || !brief) return null;
+    return buildExportBundle(intake, brief, compiled, transcript ? [transcript] : []);
   }
 
   function downloadFile(content: string, filename: string, mime: string) {
@@ -116,9 +123,9 @@ export default function ExportPage() {
               <p className="text-sm text-ink-secondary">
                 Complete the Intake → Forge pipeline to generate a blueprint, then export it here.
               </p>
-              <a href="/intake" className="inline-block text-sm text-blueprint hover:underline">
+              <Link href="/intake" className="inline-block text-sm text-blueprint hover:underline">
                 ← Go to Intake
-              </a>
+              </Link>
             </div>
           </AppShell>
         </main>
@@ -146,8 +153,8 @@ export default function ExportPage() {
 
             {/* Dry-run warning */}
             {showDryRunWarning && (
-              <Alert variant="dry-run" title="Dry Run export">
-                This export contains fixture or dry-run data. It is not suitable as final demo evidence.
+              <Alert variant="dry-run" title="Includes preview content">
+                This export includes a sample blueprint or simulated chat messages.
               </Alert>
             )}
 
@@ -159,7 +166,7 @@ export default function ExportPage() {
                 <Badge variant="blueprint">
                   {compiled.dialect === 'pipeline_instruction' ? 'Pipeline' : 'Persona'}
                 </Badge>
-                {isDryRun && <Badge variant="dry-run">Dry Run</Badge>}
+                {isDryRun && <Badge variant="dry-run">MeetingOps preview</Badge>}
               </div>
               <p className="text-xs text-ink-secondary">
                 Compiled on: <strong className="text-ink">{compiled.provider_used.provider}</strong>
@@ -170,8 +177,8 @@ export default function ExportPage() {
                 <p className="text-xs text-ink-secondary">
                   Transcript: {transcript.messages.length} message(s)
                   {transcriptHasDryRun
-                    ? <span className="text-forge-amber ml-1">⚠️ includes dry-run exchanges</span>
-                    : <span className="ml-1 text-success">real_llm</span>
+                    ? <span className="text-amber-800 ml-1">· includes simulated messages</span>
+                    : <span className="ml-1 text-success">· live chat</span>
                   }
                 </p>
               )}
@@ -185,7 +192,7 @@ export default function ExportPage() {
                 <div>
                   <p className="text-sm font-semibold text-ink mb-1">Markdown</p>
                   <p className="text-xs text-ink-muted">
-                    Full blueprint with system prompt, forge notes, assumptions, safety notes, and test scenarios.
+                    Includes the prompt, scope summary, design notes, test scenarios and any saved chat.
                   </p>
                 </div>
                 <div className="mt-auto">
@@ -200,7 +207,7 @@ export default function ExportPage() {
                 <div>
                   <p className="text-sm font-semibold text-ink mb-1">JSON Bundle</p>
                   <p className="text-xs text-ink-muted">
-                    Structured export with metadata, transcript, and the complete compiled prompt package.
+                    Includes your full intake, scope, compiled prompt and any saved chat. Review before sharing.
                   </p>
                 </div>
                 <div className="mt-auto flex flex-col gap-2">
@@ -233,9 +240,9 @@ export default function ExportPage() {
             {/* Footer navigation */}
             <div className="flex justify-between items-center pt-2 text-sm">
               <Button variant="ghost" onClick={startOver}>← Start Over</Button>
-              <a href="/test-bench" className="hover:underline text-sm" style={{ color: '#D96BAF' }}>
+              <Link href="/test-bench" className="hover:underline text-sm" style={{ color: '#D96BAF' }}>
                 ← Back to Test Bench
-              </a>
+              </Link>
             </div>
 
           </div>

@@ -24,27 +24,14 @@ export const dryRunProvider: ProviderClient = {
   },
 
   async call(req: ProviderRequest): Promise<ProviderResponse> {
-    // Simulate minimal latency for realistic UI testing.
-    await new Promise((r) => setTimeout(r, 150));
-
-    const userMessage = req.messages.findLast((m) => m.role === 'user')?.content ?? '';
+    const userMessage = req.messages.findLast(m => m.role === 'user')?.content ?? '';
     const excerpt = userMessage.slice(0, 80);
-    const systemNote = req.system
-      ? `System prompt loaded (${req.system.length} chars).`
-      : 'No system prompt provided.';
-
     return {
       text: [
-        '⚠️ DRY RUN — No LLM was called. This is UI testing output only.',
-        '',
-        systemNote,
-        `Received ${req.messages.length} message(s).`,
+        'MeetingOps preview · No AI call was made.',
+        'A live assistant would look for decisions, owners and deadlines in these notes.',
         excerpt ? `Last user message excerpt: "${excerpt}${userMessage.length > 80 ? '…' : ''}"` : '',
-        '',
-        'Configure a real provider (watsonx or Poe) to get actual AI output.',
-      ]
-        .filter(Boolean)
-        .join('\n'),
+      ].filter(Boolean).join('\n'),
       metadata: makeMetadata('dry_run', DRY_RUN_MODEL, true, {
         base_url_label: 'none — dry run',
       }),

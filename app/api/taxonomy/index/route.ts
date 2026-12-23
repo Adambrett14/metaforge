@@ -19,8 +19,7 @@ export async function GET() {
     return NextResponse.json(index, {
       headers: { 'Cache-Control': 'public, max-age=3600' },
     });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Failed to load taxonomy index';
-    return NextResponse.json({ error: message }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: 'The discipline list is temporarily unavailable.' }, { status: 503 });
   }
 }

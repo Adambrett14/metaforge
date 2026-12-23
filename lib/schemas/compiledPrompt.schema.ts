@@ -4,6 +4,7 @@
  */
 
 import { z } from 'zod';
+import { PROVIDERS } from '@/lib/providers/types';
 
 // The LLM produces this inner shape (no provider/id fields — added server-side)
 export const CompilerLLMOutputSchema = z.object({
@@ -26,7 +27,7 @@ export const CompiledPromptPackageSchema = CompilerLLMOutputSchema.extend({
   prompt_version: z.string(),
   created_at: z.string(),
   provider_used: z.object({
-    provider: z.enum(['poe', 'watsonx', 'dry_run', 'other']),
+    provider: z.enum(PROVIDERS),
     model: z.string(),
     base_url_label: z.string().optional(),
     timestamp: z.string(),

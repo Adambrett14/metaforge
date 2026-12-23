@@ -21,7 +21,7 @@ export const ScopingBriefSchema = z.object({
   stakes_tier: z.enum(['tier0', 'tier1', 'tier2', 'tier3']),
   stakes_reason: z.string().min(1),
   selected_disciplines: z
-    .array(SelectedDisciplineSchema)
+    .array(SelectedDisciplineSchema).max(12)
     .min(1, 'At least one discipline must be selected'),
   assumptions: z.array(z.string()).default([]),
   open_questions: z.array(z.string()).default([]),

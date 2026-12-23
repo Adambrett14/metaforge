@@ -4,7 +4,6 @@
  * app/intake/page.tsx
  * Intake form — two-column desktop layout, labeled fields with helper text,
  * optional guidance collapsed, one dominant CTA.
- * Logic, session storage, and API calls unchanged.
  */
 
 import { useState, useEffect, useCallback, Suspense } from 'react';
@@ -13,7 +12,9 @@ import Nav from '@/components/layout/Nav';
 import { AppShell } from '@/components/layout/AppShell';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
-import { IntakeSpecSchema, LAUNCHOPS_SEED, type IntakeSpecInput } from '@/lib/schemas/intake.schema';
+import ProviderSelector from '@/components/providers/ProviderSelector';
+import { RequestError, useProviderSession } from '@/components/providers/ProviderSession';
+import { IntakeSpecSchema, LAUNCHOPS_SEED, MEETINGOPS_SEED, type IntakeSpecInput } from '@/lib/schemas/intake.schema';
 import { fetchTaxonomyIndex, generateSurpriseIntake } from '@/lib/domain/surpriseMe';
 
 type FieldErrors = Partial<Record<keyof IntakeSpecInput, string[]>>;
@@ -40,32 +41,21 @@ const REQUIRED_FIELDS: (keyof IntakeSpecInput)[] = [
 
 function IntakePageInner() {
   const router = useRouter();
-  const [form, setForm] = useState<IntakeSpecInput>(EMPTY_FORM);
+  const searchParams = useSearchParams();
+  const { provider, ready, post } = useProviderSession();
+  const preview = provider === 'dry_run';
+  const [draft, setForm] = useState<IntakeSpecInput>(
+    searchParams.get('sample') === 'launchops' ? LAUNCHOPS_SEED : EMPTY_FORM
+  );
+  const form = preview ? MEETINGOPS_SEED : draft;
   const [errors, setErrors] = useState<FieldErrors>({});
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
-  const [providerLabel, setProviderLabel] = useState<string>('…');
   const [surpriseLoading, setSurpriseLoading] = useState(false);
   const [surpriseError, setSurpriseError] = useState<string | null>(null);
   const [surprisedDisciplines, setSurprisedDisciplines] = useState<string[] | null>(null);
 
   const completedCount = REQUIRED_FIELDS.filter((f) => String(form[f] ?? '').trim().length > 0).length;
-
-  const searchParams = useSearchParams();
-
-  useEffect(() => {
-    fetch('/api/provider-status')
-      .then((r) => r.json())
-      .then((data) => {
-        const defaultName = data?.default_provider as string | undefined;
-        const providers = data?.providers as Array<{ name: string; configured: boolean; label: string }> | undefined;
-        if (!providers) return;
-        const active = providers.find((p) => p.name === defaultName)
-          ?? providers.find((p) => p.name === 'dry_run');
-        if (active) setProviderLabel(active.label);
-      })
-      .catch(() => setProviderLabel('unknown'));
-  }, []);
 
   // Auto-trigger Surprise Me when arriving from ?surprise=1
   const loadSurpriseCallback = useCallback(async () => {
@@ -127,6 +117,7 @@ function IntakePageInner() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!ready || loading) return;
     setApiError(null);
 
     const parsed = IntakeSpecSchema.safeParse(form);
@@ -137,25 +128,12 @@ function IntakePageInner() {
 
     setLoading(true);
     try {
+      const data = await post('/api/forge/scope', parsed.data);
+      if (!data.brief) throw new Error();
+      sessionStorage.removeItem('metaforge_transcript');
+      sessionStorage.removeItem('metaforge_compiled');
+      sessionStorage.removeItem('metaforge_dialect');
       sessionStorage.setItem('metaforge_intake', JSON.stringify(parsed.data));
-
-      const res = await fetch('/api/forge/scope', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(parsed.data),
-      });
-
-      const data = await res.json();
-
-      if (data.error) {
-        setApiError(
-          typeof data.error === 'object'
-            ? (data.error.user_message ?? 'Scoper call failed. Please try again.')
-            : String(data.error)
-        );
-        return;
-      }
-
       sessionStorage.setItem('metaforge_brief', JSON.stringify(data.brief));
       sessionStorage.setItem('metaforge_scope_meta', JSON.stringify({
         dry_run: data.dry_run ?? false,
@@ -164,8 +142,8 @@ function IntakePageInner() {
         timestamp: data.provider_metadata?.timestamp ?? null,
       }));
       router.push('/forge');
-    } catch {
-      setApiError('Network error — could not reach the Scoper. Is the dev server running?');
+    } catch (error) {
+      setApiError(error instanceof RequestError ? error.message : 'Could not load the brief. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -185,28 +163,32 @@ function IntakePageInner() {
                 <div>
                   <h1 className="text-2xl font-bold text-ink mb-1">Forge Brief</h1>
                   <p className="text-sm text-ink-secondary">
-                    Describe your AI co-worker idea. Required fields are marked with *.
+                    {preview ? 'Review the sample before continuing to Forge.' : 'Describe your AI co-worker idea. Required fields are marked with *.'}
                   </p>
                 </div>
-                <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
+                {!preview && <div className="flex items-center gap-2 flex-wrap">
                   <Button
                     variant="secondary"
                     size="sm"
                     type="button"
                     onClick={loadSurprise}
                     loading={surpriseLoading}
-                    disabled={surpriseLoading}
+                    disabled={surpriseLoading || loading}
                   >
                     {surpriseLoading ? 'Conjuring…' : '✦ Surprise Me'}
                   </Button>
-                  <Button variant="secondary" size="sm" type="button" onClick={loadSeed} className="flex-shrink-0">
+                  <Button variant="secondary" size="sm" type="button" disabled={loading} onClick={loadSeed} className="flex-shrink-0">
                     Load LaunchOps Demo
                   </Button>
-                </div>
+                </div>}
+              </div>
+
+              <div className="mb-6 scroll-mt-28" id="model">
+                <ProviderSelector busy={loading} onChange={() => setApiError(null)} />
               </div>
 
               {/* Surprise Me — discipline disclosure */}
-              {surprisedDisciplines && (
+              {!preview && surprisedDisciplines && (
                 <div
                   className="rounded-lg px-4 py-3 mb-2 text-xs flex flex-wrap items-center gap-x-3 gap-y-1.5"
                   style={{ background: 'rgba(240,230,255,0.60)', border: '1px solid #D8B8F0' }}
@@ -228,11 +210,19 @@ function IntakePageInner() {
               )}
 
               {/* Surprise Me error */}
-              {surpriseError && (
+              {!preview && surpriseError && (
                 <Alert variant="error">{surpriseError}</Alert>
               )}
 
               <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+                {preview ? (
+                  <div className="rounded-lg border border-border-soft bg-surface p-5 space-y-2">
+                    <h2 className="text-base font-semibold text-ink">{form.project_name}</h2>
+                    <p className="text-sm text-ink-secondary">{form.raw_concept}</p>
+                    <p className="text-xs text-ink-muted">Switch to a live model to edit your own brief.</p>
+                  </div>
+                ) : (
+                <fieldset className="space-y-5 min-w-0" disabled={loading}>
 
                 {/* Project basics */}
                 <fieldset className="space-y-4">
@@ -334,6 +324,8 @@ function IntakePageInner() {
                     </FormField>
                   </div>
                 </details>
+                </fieldset>
+                )}
 
                 {/* API error */}
                 {apiError && (
@@ -341,11 +333,17 @@ function IntakePageInner() {
                 )}
 
                 {/* Submit row */}
-                <div className="flex items-center justify-between gap-4 pt-2" style={{ borderTop: '1px solid #E9D7F5' }}>
+                <div className="flex flex-wrap items-center justify-between gap-4 pt-2" style={{ borderTop: '1px solid #E9D7F5' }}>
                   <p className="text-xs text-ink-muted">
-                    Provider: <span className="font-medium text-ink-secondary">{providerLabel}</span>
+                    {ready ? (
+                      preview ? 'MeetingOps preview' : provider === 'ollama' ? 'Hosted by MetaForge · Gemma 4 31B' : 'Your OpenAI account · GPT-5.4 mini'
+                    ) : (
+                      <a href="#model" className="underline text-ink-secondary">
+                        {provider === 'openai' ? 'Enter your OpenAI key to continue' : 'Check your model selection'}
+                      </a>
+                    )}
                   </p>
-                  <Button type="submit" loading={loading}>
+                  <Button type="submit" loading={loading} disabled={!ready || surpriseLoading}>
                     {loading ? 'Scoping…' : 'Continue to Forge →'}
                   </Button>
                 </div>

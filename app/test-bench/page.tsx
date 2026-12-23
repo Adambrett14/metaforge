@@ -5,20 +5,21 @@
  * Live Test Bench — M3 implementation.
  *
  * Visual redesign: Sub-Task 7 — two-column layout, token classes, Badge/Alert components.
- * All session storage, provider, send, and transcript logic unchanged.
  */
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import Nav from '@/components/layout/Nav';
 import AppShell from '@/components/layout/AppShell';
 import Button from '@/components/ui/Button';
 import Badge from '@/components/ui/Badge';
 import Alert from '@/components/ui/Alert';
-import ProviderSelector from '@/components/test-bench/ProviderSelector';
+import ProviderSelector from '@/components/providers/ProviderSelector';
+import { RequestError, useProviderSession } from '@/components/providers/ProviderSession';
+import { chatMessages, MESSAGE_LIMIT } from '@/components/test-bench/conversation';
 import type { CompiledPromptPackageData } from '@/lib/schemas/compiledPrompt.schema';
 import type { TestBenchTranscriptData, TranscriptMessage } from '@/lib/schemas/transcript.schema';
-import type { ProviderName } from '@/lib/providers/types';
 import {
   createTranscript,
   appendUserMessage,
@@ -30,15 +31,6 @@ import {
 const SESSION_KEY = 'metaforge_transcript';
 const COMPILED_KEY = 'metaforge_compiled';
 
-// ── Error shape from /api/llm ─────────────────────────────────────────────────
-
-interface LLMError {
-  type: string;
-  user_message: string;
-  retryable: boolean;
-  provider?: string;
-}
-
 // ── Component ─────────────────────────────────────────────────────────────────
 
 export default function TestBenchPage() {
@@ -47,19 +39,21 @@ export default function TestBenchPage() {
 
   const [compiled, setCompiled] = useState<CompiledPromptPackageData | null>(null);
   const [transcript, setTranscript] = useState<TestBenchTranscriptData | null>(null);
-  const [selectedProvider, setSelectedProvider] = useState<ProviderName>('dry_run');
-  const [selectedModel, setSelectedModel] = useState<string>('dry-run-v1');
+  const { provider, ready, post } = useProviderSession();
+  const [loaded, setLoaded] = useState(false);
   const [input, setInput] = useState('');
   const [sending, setSending] = useState(false);
-  const [sendError, setSendError] = useState<LLMError | null>(null);
+  const [sendError, setSendError] = useState<RequestError | null>(null);
 
   // ── Load from sessionStorage on mount ────────────────────────────────────
   useEffect(() => {
+    setLoaded(true);
     try {
       const rawCompiled = sessionStorage.getItem(COMPILED_KEY);
       if (!rawCompiled) return;
       const pkg = JSON.parse(rawCompiled) as CompiledPromptPackageData;
       setCompiled(pkg);
+      setTranscript(createTranscript(pkg));
 
       const rawTranscript = sessionStorage.getItem(SESSION_KEY);
       if (rawTranscript) {
@@ -69,7 +63,6 @@ export default function TestBenchPage() {
           return;
         }
       }
-      setTranscript(createTranscript(pkg));
     } catch {
       // Non-fatal — fresh transcript
     }
@@ -77,17 +70,14 @@ export default function TestBenchPage() {
 
   // ── Scroll to bottom on new messages ─────────────────────────────────────
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (transcript?.messages.length) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
   }, [transcript?.messages.length]);
-
-  function handleProviderSelect(provider: ProviderName, model: string) {
-    setSelectedProvider(provider);
-    setSelectedModel(model);
-  }
 
   // ── Send message ──────────────────────────────────────────────────────────
   async function handleSend() {
-    if (!compiled || !transcript || !input.trim() || sending) return;
+    if (!compiled || !transcript || !input.trim() || sending || !ready) return;
     setSendError(null);
 
     const userText = input.trim();
@@ -98,55 +88,28 @@ export default function TestBenchPage() {
     setTranscript(withUser);
 
     try {
-      const res = await fetch('/api/llm', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          provider: selectedProvider,
-          model: selectedModel,
-          system: compiled.system_prompt,
-          messages: [{ role: 'user', content: userText }],
-        }),
+      const data = await post('/api/llm', {
+        system: compiled.system_prompt,
+        messages: chatMessages(transcript.messages, userText, provider),
       });
-
-      const data = await res.json() as { text?: string; metadata?: Record<string, unknown>; error?: LLMError | string };
-
-      if (data.error) {
-        const err: LLMError =
-          typeof data.error === 'object'
-            ? data.error as LLMError
-            : { type: 'unknown', user_message: String(data.error), retryable: true };
-        setSendError(err);
-        setTranscript(transcript);
-        return;
-      }
-
       if (!data.text || !data.metadata) {
-        setSendError({ type: 'invalid_response', user_message: 'Provider returned an empty response.', retryable: true });
-        setTranscript(transcript);
-        return;
+        throw new RequestError('The model returned an empty reply.', 'invalid_response', true);
       }
-
-      const providerMeta = {
-        provider: (data.metadata.provider ?? selectedProvider) as ProviderName,
-        model: (data.metadata.model ?? selectedModel) as string,
-        timestamp: (data.metadata.timestamp ?? new Date().toISOString()) as string,
-        success: (data.metadata.success ?? true) as boolean,
-        base_url_label: data.metadata.base_url_label as string | undefined,
-        error_code: data.metadata.error_code as string | undefined,
-      };
 
       const withAssistant = appendAssistantMessage(
         withUser,
         data.text,
-        providerMeta,
+        data.metadata,
         compiled.prompt_version
       );
 
       setTranscript(withAssistant);
       try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(withAssistant)); } catch { /* storage full — non-fatal */ }
-    } catch {
-      setSendError({ type: 'provider_unavailable', user_message: 'Could not reach the provider. Is the dev server running?', retryable: true });
+    } catch (error) {
+      setSendError(error instanceof RequestError
+        ? error
+        : new RequestError('Could not reach the model. Please try again.', 'provider_unavailable', true));
+      setInput(userText);
       setTranscript(transcript);
     } finally {
       setSending(false);
@@ -177,7 +140,8 @@ export default function TestBenchPage() {
   }
 
   // ── No compiled prompt ────────────────────────────────────────────────────
-  if (compiled === null && typeof window !== 'undefined') {
+  if (!loaded) return null;
+  if (!compiled) {
     return (
       <>
         <Nav />
@@ -188,9 +152,9 @@ export default function TestBenchPage() {
               <p className="text-sm text-ink-secondary">
                 Go to Intake, describe your AI co-worker, compile a blueprint, then return here.
               </p>
-              <a href="/intake" className="inline-block text-sm text-blueprint hover:underline">
+              <Link href="/intake" className="inline-block text-sm text-blueprint hover:underline">
                 ← Go to Intake
-              </a>
+              </Link>
             </div>
           </AppShell>
         </main>
@@ -226,8 +190,8 @@ export default function TestBenchPage() {
 
             {/* Dry-run session warning */}
             {isDryRunSession && (
-              <Alert variant="dry-run">
-                This session contains Dry Run exchanges — No LLM / Not real AI.
+              <Alert variant="dry-run" title="Includes preview messages">
+                Preview messages are simulated and use no credits.
               </Alert>
             )}
 
@@ -235,19 +199,22 @@ export default function TestBenchPage() {
             <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-6 items-start">
 
               {/* LEFT — Provider selector + chat + input */}
-              <div className="space-y-4">
+              <div className="min-w-0 space-y-4">
 
                 {/* Provider selector */}
-                <div className="rounded-lg p-4" style={{ background: 'rgba(255,249,252,0.88)', border: '1px solid #E9D7F5' }}>
-                  <ProviderSelector onSelect={handleProviderSelect} />
-                </div>
+                <ProviderSelector busy={sending} onChange={() => setSendError(null)} />
+                {transcript?.messages.length && transcript.messages.at(-1)?.metadata?.provider !== provider ? (
+                  <p className="text-xs text-ink-secondary">
+                    Switching models starts a new conversation with this system prompt. Prior messages stay visible here.
+                  </p>
+                ) : null}
 
                 {/* Chat window */}
                 <div className="rounded-lg overflow-hidden" style={{ background: 'rgba(255,249,252,0.90)', border: '1px solid #E9D7F5', backdropFilter: 'blur(6px)' }}>
                   <div className="px-4 py-2.5 flex items-center justify-between" style={{ borderBottom: '1px solid #E9D7F5' }}>
                     <span className="text-xs font-semibold text-ink-muted uppercase tracking-wide">Conversation</span>
                     {transcript && transcript.messages.length > 0 && (
-                      <Button variant="ghost" size="sm" onClick={resetChat}>
+                      <Button variant="ghost" size="sm" disabled={sending} onClick={resetChat}>
                         Reset chat
                       </Button>
                     )}
@@ -259,7 +226,7 @@ export default function TestBenchPage() {
                         <p className="text-sm text-ink-secondary text-center">
                           Send a message to test your AI co-worker.
                         </p>
-                        <SuggestedInputs onSelect={setInput} />
+                        <SuggestedInputs onSelect={setInput} samples={compiled.test_scenarios} />
                       </div>
                     ) : (
                       transcript.messages.map((msg, i) => (
@@ -272,9 +239,9 @@ export default function TestBenchPage() {
 
                 {/* Send error */}
                 {sendError && (
-                  <Alert variant="error" title={sendError.type}>
-                    {sendError.user_message}
-                    {sendError.retryable && (
+                  <Alert variant="error" title="Could not send this message">
+                    {sendError.message}
+                    {sendError.retryable && ready && input.trim() && (
                       <button
                         onClick={handleSend}
                         className="ml-2 text-xs underline hover:no-underline"
@@ -289,11 +256,13 @@ export default function TestBenchPage() {
                 <div className="space-y-2">
                   <textarea
                     value={input}
+                    aria-label="Message your AI co-worker"
+                    maxLength={MESSAGE_LIMIT}
                     onChange={(e) => setInput(e.target.value)}
                     onKeyDown={handleKeyDown}
                     disabled={sending || !compiled}
                     placeholder={
-                      selectedProvider === 'dry_run'
+                      provider === 'dry_run'
                         ? 'Type a message… (Dry Run — No LLM will be called)'
                         : 'Type a message and press Enter or Send…'
                     }
@@ -301,20 +270,20 @@ export default function TestBenchPage() {
                     className="w-full rounded-lg px-3 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-focus-ring focus:ring-offset-1 resize-none disabled:opacity-50 transition-colors"
                     style={{ background: 'rgba(255,249,252,0.90)', border: '1px solid #D8B8F0' }}
                   />
-                  <div className="flex items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <Button variant="ghost" onClick={startOver}>← Start Over</Button>
                     <div className="flex gap-3">
-                      <a
+                      <Link
                         href="/export"
                         className="inline-flex items-center h-10 px-4 text-sm rounded-md transition-colors hover:bg-surface-muted"
                         style={{ border: '1px solid #D8B8F0', color: '#3B245C', background: '#FFF9FC' }}
                       >
                         Export →
-                      </a>
+                      </Link>
                       <Button
                         variant="primary"
                         onClick={handleSend}
-                        disabled={sending || !input.trim() || !compiled}
+                        disabled={sending || !input.trim() || !ready}
                         loading={sending}
                       >
                         Send
@@ -366,6 +335,7 @@ export default function TestBenchPage() {
                           <Button
                             variant="ghost"
                             size="sm"
+                            disabled={sending}
                             onClick={() => setInput(scenario)}
                           >
                             Use this →
@@ -403,12 +373,12 @@ function MessageBubble({ msg }: { msg: TranscriptMessage }) {
     <div className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} gap-1`}>
       {/* Dry-run badge — assistant only */}
       {!isUser && isDryRun && (
-        <Badge variant="dry-run">⚠️ Dry Run — No LLM / Not real AI</Badge>
+        <Badge variant="dry-run">Preview · No AI</Badge>
       )}
 
       {/* Bubble */}
       <div
-        className="max-w-[85%] px-4 py-3 rounded-lg text-sm whitespace-pre-wrap"
+        className="max-w-[85%] px-4 py-3 rounded-lg text-sm whitespace-pre-wrap break-words"
         style={isUser ? {
           background: 'linear-gradient(135deg, #5B2A86 0%, #3B245C 100%)',
           color: '#FFF9FC',
@@ -441,11 +411,11 @@ const LAUNCHOPS_SAMPLES = [
   "Act like my launch war room. Give me the next 48 hours of work only — no fluff, no long-term strategy. Just the highest-leverage actions right now.",
 ];
 
-function SuggestedInputs({ onSelect }: { onSelect: (text: string) => void }) {
+function SuggestedInputs({ onSelect, samples }: { onSelect: (text: string) => void; samples: string[] }) {
   return (
     <div className="space-y-2">
       <p className="text-xs font-semibold uppercase tracking-wide text-center" style={{ color: '#7B668E' }}>Try a sample input</p>
-      {LAUNCHOPS_SAMPLES.map((sample, i) => (
+      {(samples.length ? samples.slice(0, 3) : LAUNCHOPS_SAMPLES).map((sample, i) => (
         <button
           key={i}
           onClick={() => onSelect(sample)}

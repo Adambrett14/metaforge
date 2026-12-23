@@ -1,202 +1,87 @@
-# MetaForge: AI Co-Worker Blueprint Studio
+# MetaForge
 
-> **AI Builders Challenge with IBM Bob — Wildcard: Build Intelligent Systems for the Future of Work**
+**Design an AI co-worker, test its instructions, and take the prompt with you.**
 
-[![M4 Complete](https://img.shields.io/badge/milestone-M4%20complete-green)](docs/bob/BOB_LOG.md)
-[![IBM Bob](https://img.shields.io/badge/built%20with-IBM%20Bob-blue)](docs/bob/BOB_LOG.md)
+Start with a task like “turn our launch notes into a 48-hour plan.” MetaForge builds a brief, identifies the skills the assistant needs, and produces a system prompt. Try it against messy notes in Test Bench, then export the result as Markdown or JSON.
 
----
+Built with Next.js, React, TypeScript and Zod. The original project was created for the IBM Bob AI Builders Challenge.
 
-## Problem
+## Try a project
 
-Teams need better AI co-workers — but most AI assistants are vague chatbots built from
-a single paragraph of instructions. There is no structured, auditable process for scoping
-what an AI co-worker should do, which knowledge domains it needs, what guardrails it
-requires, or how to test it before deployment. The result: brittle bots that drift,
-hallucinate authority, and cannot be reasoned about or improved systematically.
+1. Open **Intake** and choose **Load LaunchOps Demo**, **Surprise Me**, or write your own brief.
+2. Choose **Continue to Forge**. Review what the assistant should do, which decisions need a human, and which assumptions still need checking.
+3. Pick **Pipeline** for a repeatable process or **Persona** for a specific voice. Compile the system prompt.
+4. Open **Test Bench** and try this example.
 
-## Solution
+   > We launch Friday. Jamie owns the copy. Pricing still needs approval and nobody has tested checkout. What can we finish in 48 hours? Flag anything without an owner.
 
-MetaForge is a local-first web application that turns a rough AI-worker idea into a
-**scoped, auditable, exportable system prompt**, then lets you test the generated AI
-co-worker live against a real LLM.
+5. Check whether the answer keeps the missing owner visible. Export the blueprint and review any included conversation before sharing.
 
-**Two-station workflow:**
-1. **Scoper** — Takes your raw concept, calls a real LLM with the discipline taxonomy index, and returns a structured brief: one job, end users, selected disciplines with rationales, stakes tier, assumptions, and open questions.
-2. **Compiler** — Takes the scoped brief and the full entries for selected disciplines, then compiles a self-contained system prompt in either the **PIPEFORGE pipeline-method dialect** (for workflow/decision/coordination bots) or the **Lumina symbolic persona dialect** (for voice/coaching/relationship bots).
+For a walkthrough without model calls, select **MeetingOps preview** in Intake. It uses a fixed example and simulated chat.
 
-The generated prompt is exported as Markdown or JSON and immediately testable in the
-built-in **Test Bench** against a real provider with per-message metadata visible.
+## Models and billing
 
-**Flagship demo:** LaunchOps War Room Copilot — Turns messy launch notes into a critical path, 48-hour sprint plan, surfaced blockers, and explicit risks
+| Selection | Model | Who pays |
+| --- | --- | --- |
+| Gemma, selected by default | [Gemma 4 31B on Ollama Cloud](https://ollama.com/library/gemma4:31b-cloud) | The site owner’s Ollama account |
+| OpenAI, explicit opt-in | [GPT-5.4 mini](https://developers.openai.com/api/docs/models/gpt-5.4-mini) | The visitor’s OpenAI API account |
+| MeetingOps preview | Prewritten example | No inference charge |
 
-## AI Approach + Architecture
+The selection applies to scoping, compilation and chat. Each generation step can make one additional request to correct invalid JSON. A failed request never switches providers. On the direct Ollama Cloud API, the CLI model `gemma4:31b-cloud` is named `gemma4:31b`.
 
-MetaForge is a Next.js + TypeScript single full-stack app (App Router). The core pipeline:
+The host key stays on the server. For OpenAI, the browser holds the visitor’s key in memory and sends it to the MetaForge server in an Authorization header with each model request. The server forwards it to OpenAI. Only enter a key on a deployment you trust. Reloading, disconnecting or switching away clears the key. The provider choice, project and transcript use tab storage. The API key field is excluded from storage and exports.
 
-```
-Intake Form
-  → POST /api/forge/scope  (Scoper Agent)
-      ↳ taxonomy.index.json (2,553 entries, lightweight — id/name/summary/tags)
-      ↳ scoper.prompt.md template + real LLM call
-      ↳ ScopingBrief (structured JSON): one_job, disciplines, stakes, assumptions
-  → Dialect recommendation (heuristic: pipeline for workflow, persona for voice)
-  → POST /api/forge/compile  (Compiler Agent)
-      ↳ selected full discipline entries only (never full taxonomy per call)
-      ↳ compiler-pipeline.prompt.md (PIPEFORGE method) OR
-        compiler-persona.prompt.md (Lumina symbolic archetype)
-      ↳ real LLM call → CompiledPromptPackage (JSON)
-  → Export (Markdown / JSON bundle, no secrets)
-  → Test Bench (compiled system_prompt as system instruction, live chat, per-message metadata)
-```
+## Run locally
 
-**Key architectural decisions:**
+Use Node.js 22 and npm.
 
-- **Two-stage taxonomy loading** — 2,553-entry discipline taxonomy. Only the lightweight index (id, name, short_summary, tags) is sent to the Scoper. Selected full entries are retrieved only at compile time. The full 74KB taxonomy is never injected into any single LLM call.
-- **Provider abstraction** — `lib/providers/` defines a single `ProviderClient` interface. Poe (`poe`), watsonx (`watsonx`), and dry-run (`dry_run`) all implement the same `call()` contract. Secrets are server-only.
-- **Two compiler dialects** — PIPEFORGE produces pipeline-method prompts with box headers, M1–M7 stages, CROWN stage, config dials, ALWAYS/NEVER constraints, and an invocation. Lumina produces symbolic archetype prompts with context tag constellations, competence maps, interdisciplinary fusion, metacognitive strategies, and activation.
-- **Compile Diagnostics panel** — Blueprint Ready step shows provider, model, run_type, requested/effective dialect, taxonomy counts, selected discipline IDs and names, template name, and template hash.
-- **Test Bench metadata** — every assistant message shows: provider · model · timestamp · prompt_version · run_type. Dry-run is always labeled "No LLM / Not real AI" with an amber badge.
-- **Clean architecture** — UI components never call providers directly. API routes own all provider and taxonomy logic. No secrets ever reach client code.
-
-**Current provider status:**
-
-| Provider | Status | Notes |
-|----------|--------|-------|
-| Poe (gpt-4.1-nano) | ✅ **Live — final demo runtime** | Real LLM calls confirmed working for full Scoper/Compiler/Test Bench pipeline |
-| watsonx / IBM Granite Small | ⚠️ **Attempted — unstable for this workload** | IAM + chat API fully implemented (`lib/providers/watsonx.ts`). Attempted against Granite Small: produced ScopingBriefs after multiple retries but selected duplicate/poor disciplines and the Compiler failed. Documented as attempted/limited. Not used for the recorded demo. |
-| Dry-run | ✅ Always available | Fixture data only — clearly labeled "No LLM / Not real AI", never final demo proof |
-
-## Selected Challenge Theme
-
-**Wildcard Challenge — Build Intelligent Systems for the Future of Work.**
-
-MetaForge is not one AI co-worker — it is a tool for *designing* reliable AI co-workers.
-It supports future-of-work outcomes (plan, coordinate, decide, execute) by producing
-better-scoped, risk-aware, auditable AI collaborators. The MeetingOps Copilot demo
-shows a concrete future-of-work use case: turning unstructured meeting notes into
-accountable, structured records that a team can act on.
-
-## How IBM Bob Was Used
-
-IBM Bob is the **primary development tool** and the core IBM technology used throughout this project.
-
-| Milestone | Bob Mode | What Bob Did |
-|-----------|----------|--------------|
-| M1 — Skeleton | Plan → Agent | Ingested CHP v1.3, produced execution plan, scaffolded Next.js app, provider interface, taxonomy pipeline, smoke routes, .gitignore, .env.template |
-| M2 — Core | Plan → Agent | Zod schemas, Scoper/Dialect/Compiler domain logic, API routes, Intake form, Forge stepper, CompiledPromptViewer, Markdown export |
-| M2.5 — Source Integration | Agent | Reviewed Station 1 scoper source (private), adapted public scoper template with operational contribution framing and discipline relationship awareness |
-| M3.0 — Provider Spike | Agent | Implemented real Poe `.call()`, `resolveModel()` utility, documented watsonx IBM API shape, provider-status diagnostic endpoint |
-| M3 — Features | Agent | Full Test Bench with per-message metadata, Export page, ProviderSelector, Reset Demo nav button, /api/llm model resolution fix |
-| M3.5 — Templates | Agent | PIPEFORGE pipeline template (M1–M7 stages, CROWN, config dials, self-audit, invocation), Lumina symbolic persona template (14 sections, competence maps, metacog strategies), Compile Diagnostics panel, dialect override bug fix, full 2,553-entry taxonomy |
-| M4 — Polish | Agent | README, BOB_LOG, demo script, checklist, screenshot inventory |
-| watsonx Integration | Agent | Implemented full IAM token exchange + watsonx chat API (`/ml/v1/text/chat`), relevance-based taxonomy shortlist (2,553→120 entries), structured error diagnostics. Granite Small attempted — unstable for full flow; Poe confirmed as final demo runtime. |
-
-See [`docs/bob/BOB_LOG.md`](docs/bob/BOB_LOG.md) for full milestone evidence (13–14 entries).
-Screenshots in [`docs/bob/screenshots/`](docs/bob/screenshots/).
-
-## Setup
-
-**Requirements:** Node.js (active LTS), npm.
-
-```bash
-# 1. Clone the repo
-git clone <repo-url>
+```sh
+git clone https://github.com/Adambrett14/metaforge.git
 cd metaforge
-
-# 2. Install dependencies
-npm install
-
-# 3. Copy the environment template and add your credentials
-cp .env.template .env.local
-# Edit .env.local — add POE_API_KEY at minimum for real LLM calls.
-# Never commit .env.local — it is gitignored.
-
-# 4. Build the taxonomy index (required on first run)
-npm run build:taxonomy
-# Expect: Source entries: 2553, Index entries: 2553, Errors: 0
-
-# 5. Start the dev server
-npm run dev
-# Open http://localhost:3000
+npm ci
 ```
 
-**To run without API credentials:** leave `.env.local` as-is. The app runs in dry-run mode with fixture data for the MeetingOps demo path. All UI features work; outputs are clearly labeled "No LLM / Not real AI."
+Copy [the environment template](.env.template) to `.env.local`. Set `OLLAMA_API_KEY` to an [Ollama API key](https://ollama.com/settings/keys) for hosted inference. OpenAI and the preview work without a host key. Leave credentials out of Git and all `NEXT_PUBLIC_` variables.
 
-## Environment Variables
+```sh
+npm run dev
+```
 
-Copy `.env.template` to `.env.local` and fill in your values. Never commit `.env.local`.
+Open [localhost:3000](http://localhost:3000). The taxonomy is already included. Run `npm run build:taxonomy` only after editing the source data.
 
-| Variable | Required for real calls | Description |
-|----------|------------------------|-------------|
-| `DEFAULT_PROVIDER` | No | Active provider: `poe` \| `watsonx` \| `dry_run`. Auto-selects first configured provider if unset. |
-| `POE_API_KEY` | Yes (Poe) | Poe API key |
-| `POE_BASE_URL` | Yes (Poe) | Poe API base URL — `https://api.poe.com/v1` |
-| `MODEL_NAME` | No | General model fallback (e.g. `Claude-Opus-4.8`) |
-| `POE_MODEL_SCOPER` | No | Override model for Scoper calls |
-| `POE_MODEL_COMPILER` | No | Override model for Compiler calls |
-| `POE_MODEL_TESTBENCH` | No | Override model for Test Bench |
-| `WATSONX_API_KEY` | Yes (watsonx) | IBM watsonx API key — OPEN/PENDING |
-| `WATSONX_PROJECT_ID` | Yes (watsonx) | watsonx project ID |
-| `WATSONX_URL` | Yes (watsonx) | watsonx endpoint URL |
-| `WATSONX_AUTH_URL` | Yes (watsonx) | watsonx IAM auth URL |
-| `WATSONX_MODEL_ID` | Yes (watsonx) | Granite model ID |
-| `NEXT_PUBLIC_APP_NAME` | No | App display name (default: `MetaForge`) |
-| `NEXT_PUBLIC_DEMO_MODE` | No | Enable demo mode (default: `true`) |
+## Hosting and usage controls
 
-## Demo Path
+This repository contains the app source. A live demo needs a Node.js host that supports Next.js API routes. To deploy a personal demo, [import the repository on Vercel](https://vercel.com/new), use the Next.js preset, and set `OLLAMA_API_KEY` as a production secret. Review the usage controls before sharing the production URL.
 
-**Prerequisites:** dev server running, `.env.local` has `POE_API_KEY`, taxonomy built.
+| Server setting | Default | Purpose |
+| --- | --- | --- |
+| `METAFORGE_CALLS_PER_MINUTE` | 12 | Limit bursts across all Gemma routes |
+| `METAFORGE_CALLS_PER_DAY` | 100 | Limit Gemma attempts in a UTC day |
+| `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` | Empty | Share both limits across instances with an Upstash Redis database |
 
-**Full LaunchOps War Room Copilot demo:**
+Each Gemma attempt counts, including corrections and upstream failures. Setting either limit to zero pauses hosted inference. The limits count requests. Token costs vary with request length.
 
-1. Click **Reset Demo** in the top navigation to clear any previous session.
-2. Go to **Intake** (`/intake`).
-3. Click **Load LaunchOps War Room Demo** — fills all fields with the LaunchOps seed.
-4. Click **Submit** — the Scoper agent calls Poe with the 2,553-entry taxonomy index and returns a structured brief.
-5. **Scope Review** — inspect the selected disciplines (Project Management, Operations & Productivity, Decision Science, Risk Management, etc.), stakes tier, assumptions, and open questions.
-6. Click **Continue to Prompt Type →** — Pipeline is recommended for this coordination bot.
-7. Click **Compile →** — the Compiler agent calls Poe with the full entries for selected disciplines and produces a PIPEFORGE-style pipeline system prompt.
-8. **Blueprint Ready** — inspect the compiled system prompt. Open **Compile Diagnostics** to confirm: provider, model, prompt type, taxonomy counts, selected discipline names, template hash.
-9. Click **Test this AI worker →** to go to the Test Bench.
-10. **Test Bench** — click a sample input card (e.g. "We're launching an AI study planner in 3 weeks…") or type your own launch notes, then click **Send**.
-11. Inspect the response — it should follow the pipeline's structured output (critical path, 48-hour sprint, blockers, risks). The metadata footer shows: `poe · gpt-4.1-nano · [timestamp] · v0.1 · real_llm`.
-12. Click **Export →** to download the blueprint as Markdown or JSON.
+By default, counters are local to a server process and reset on restart. **For a public serverless deployment, configure both Redis settings to enforce one shared allowance.** If the configured counter is unavailable, hosted requests pause. The counter receives time windows and counts only. Consider a per-IP firewall rule for the three POST routes so a single person cannot easily exhaust the shared allowance.
 
-**To test Persona prompt type:** In step 6, click **Override recommendation ▼**, select **Persona**, and click **Compile with Override →**.
+## How it works
 
-## Known Limitations
+- **Scoper** ranks 2,553 disciplines locally, sends up to 120 matches to the chosen model, and validates the returned brief.
+- **Compiler** loads full entries for the selected disciplines and builds a PIPEFORGE workflow or Lumina persona prompt. Diagnostics show the effective model, selected disciplines and template.
+- **Test Bench** sends the compiled instructions and recent turns from the selected provider. Switching providers leaves earlier messages visible without forwarding the previous provider’s chat history.
+- **Export** records the compiled model and per-message provider information. The full JSON file includes the original intake, brief and any saved test conversation.
 
-> **Provider behavior warning:** "Provider behavior varies by model. MetaForge generates portable AI-worker blueprints and lets users test them against selected runtime models; it does not guarantee identical behavior across providers."
+## Verification
 
-- v1 is local-first with no cloud database, auth, or public deployment requirement.
-- Real LLM calls require configured provider credentials in `.env.local`.
-- **Poe (gpt-4.1-nano) is the confirmed final demo runtime.** Full Scoper/Compiler/Test Bench pipeline works reliably.
-- **watsonx/Granite:** The watsonx integration is fully implemented — IAM token exchange, `/ml/v1/text/chat` endpoint, taxonomy shortlist prefilter. Attempted against IBM Granite Small: the model was unstable for the full structured-output prompt generation workload (required multiple retries for ScopingBrief, produced duplicate/poor discipline selections, Compiler failed). Documented as attempted/limited. IBM Bob remains the primary IBM technology used.
-- The Scoper uses a relevance-scored shortlist of 120 taxonomy entries (from 2,553) to stay within model context limits.
-- Taxonomy selection is heuristic; the Scoper may need prompt guidance for highly unusual or interdisciplinary concepts.
-- Dry-run provider uses fixture data only — it is for UI testing and must never be used as final demo proof.
-- No Poe-specific rate-limit handling beyond error display; back off manually if rate-limited.
+```sh
+npm test
+npm run lint
+npm run build
+```
 
-## Public / Private Prompt IP
+Tests use simulated provider responses. They cover account isolation, routing, JSON repair, usage limits, error handling and preview behavior without spending credits.
 
-The public repository contains **adapted runtime templates** only:
-- `lib/prompts/templates/scoper.prompt.md` — adapted from user source material
-- `lib/prompts/templates/compiler-pipeline.prompt.md` — adapted PIPEFORGE architecture
-- `lib/prompts/templates/compiler-persona.prompt.md` — adapted Lumina architecture
+## Project history
 
-Raw source prompt files are private IP stored locally under `/private/` (gitignored, never committed). See `.gitignore`.
+[Original challenge submission](https://github.com/Adambrett14/metaforge/blob/df9cd27a769293d6034b52ee3f1b32ab8c131b5b/README.md) · [IBM Bob development log](docs/bob/BOB_LOG.md) · [Milestone screenshots](docs/bob/screenshots/)
 
-## Judging Criteria Alignment
-
-| Criterion | MetaForge Evidence |
-|-----------|-------------------|
-| **Technical Execution** | Real LLM calls via Poe (confirmed, final demo runtime); two compiler dialects (PIPEFORGE pipeline-method + Lumina symbolic persona); 2,553-entry discipline taxonomy with two-stage loading and relevance-based shortlist; live Test Bench with per-message provider/model/timestamp/run_type metadata; MD + JSON export; full Next.js + TypeScript app with clean provider abstraction; watsonx chat API implemented and attempted |
-| **Innovation** | Meta-tool that builds AI co-workers rather than being one — productizes the prompt-engineering workflow itself; two structurally distinct dialects producing radically different outputs from the same scoping brief; auditable pipeline-method prompts with self-audit stages, config dials, and honesty notes |
-| **Feasibility** | Local-first, no auth/cloud DB/deployment required; `npm install && npm run build:taxonomy && npm run dev` from fresh clone; scoped v1 boundary honored (no fine-tuning, no embeddings, no marketplace) |
-| **Challenge Fit** | Wildcard future-of-work — directly addresses the gap between "vague chatbot" and "reliable, scoped AI co-worker"; MeetingOps Copilot is a concrete future-of-work demo (meeting notes → decisions/actions/risks/owners) |
-| **Real-World Impact** | Teams using MetaForge-generated prompts get AI co-workers with explicit guardrails, stated assumptions, self-audit stages, and defined output formats — making AI collaboration more reliable and less opaque |
-
----
-
-*Built with IBM Bob (primary development tool) — AI Builders Challenge 2026.*
+The challenge materials document earlier provider experiments. Current runtime instructions are above.

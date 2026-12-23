@@ -39,7 +39,7 @@ export function Alert({ variant = 'info', title, children, className = '' }: Ale
       <span aria-hidden="true" className="flex-shrink-0 mt-0.5">{PREFIX[variant]}</span>
       <div>
         {isDryRun && !title && (
-          <p className="font-semibold">Dry Run — No LLM. Not real AI.</p>
+          <p className="font-semibold">MeetingOps preview · No AI call</p>
         )}
         {title && <p className="font-semibold">{title}</p>}
         {children && <div className={title || isDryRun ? 'mt-0.5 text-xs' : ''}>{children}</div>}
