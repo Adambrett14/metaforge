@@ -2,6 +2,10 @@
 
 **Design an AI co-worker, test its instructions, and take the prompt with you.**
 
+[**Try MetaForge**](https://metaforge-two.vercel.app/) · [Start with the LaunchOps demo](https://metaforge-two.vercel.app/intake?sample=launchops)
+
+The demo opens with a sample brief. You can build and test an assistant without an account or API key while the shared daily allowance lasts.
+
 Start with a task like “turn our launch notes into a 48-hour plan.” MetaForge builds a brief, identifies the skills the assistant needs, and produces a system prompt. Try it against messy notes in Test Bench, then export the result as Markdown or JSON.
 
 Built with Next.js, React, TypeScript and Zod. The original project was created for the IBM Bob AI Builders Challenge.
@@ -49,9 +53,9 @@ npm run dev
 
 Open [localhost:3000](http://localhost:3000). The taxonomy is already included. Run `npm run build:taxonomy` only after editing the source data.
 
-## Hosting and usage controls
+## Hosting your own copy
 
-This repository contains the app source. A live demo needs a Node.js host that supports Next.js API routes. To deploy a personal demo, [import the repository on Vercel](https://vercel.com/new), use the Next.js preset, and set `OLLAMA_API_KEY` as a production secret. Review the usage controls before sharing the production URL.
+Use a Node.js host that supports Next.js API routes. To deploy a personal demo, [import the repository on Vercel](https://vercel.com/new), use the Next.js preset, and set `OLLAMA_API_KEY` as a production secret. Review the usage controls before sharing the production URL.
 
 | Server setting | Default | Purpose |
 | --- | --- | --- |
