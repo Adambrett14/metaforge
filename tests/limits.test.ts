@@ -12,6 +12,8 @@ const originalFetch = globalThis.fetch;
 beforeEach(() => {
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  delete process.env.KV_REST_API_URL;
+  delete process.env.KV_REST_API_TOKEN;
   process.env.METAFORGE_CALLS_PER_MINUTE = '2';
   process.env.METAFORGE_CALLS_PER_DAY = '3';
 });
@@ -92,4 +94,20 @@ test('the preview brief can be compiled against real disciplines and both seeds 
     assert.ok(shortlist.some(d => d.id === discipline));
     assert.ok(buildScopePrompt(seed, shortlist).length < 30000);
   }
+});
+
+test('Vercel Marketplace counters work without mixing credentials across configurations', async () => {
+  process.env.KV_REST_API_URL = 'https://marketplace.upstash.io';
+  process.env.KV_REST_API_TOKEN = 'test-vercel-counter';
+  const requests: Request[] = [];
+  globalThis.fetch = async (url, init) => {
+    requests.push(new Request(url, init));
+    return Response.json({ result: 0 });
+  };
+  await assert.rejects(reserveHostedCall(), { status: 429 });
+  assert.equal(requests[0].url, 'https://marketplace.upstash.io/');
+  assert.equal(requests[0].headers.get('Authorization'), 'Bearer test-vercel-counter');
+  process.env.UPSTASH_REDIS_REST_URL = 'https://direct.upstash.io';
+  await assert.rejects(reserveHostedCall(), { status: 503 });
+  assert.equal(requests.length, 1);
 });

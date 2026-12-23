@@ -37,8 +37,13 @@ redis.call('EXPIRE', KEYS[2], 172800)
 return 1`;
 
 async function reserve(minute: number, day: number, burst: number, daily: number) {
-  const url = process.env.UPSTASH_REDIS_REST_URL?.trim();
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  // Vercel Marketplace provides KV_REST_API_* instead of the standalone
+  // Upstash names. Never mix one account's endpoint with another's token.
+  const directUrl = process.env.UPSTASH_REDIS_REST_URL?.trim();
+  const directToken = process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+  const direct = Boolean(directUrl || directToken);
+  const url = direct ? directUrl : process.env.KV_REST_API_URL?.trim();
+  const token = direct ? directToken : process.env.KV_REST_API_TOKEN?.trim();
   if (!url && !token) return localReserve(minute, day, burst, daily);
   if (!url || !token || !/^https:\/\/[a-z0-9.-]+\.upstash\.io\/?$/i.test(url)) throw unavailable();
 

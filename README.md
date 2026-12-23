@@ -61,7 +61,7 @@ This repository contains the app source. A live demo needs a Node.js host that s
 
 Each Gemma attempt counts, including corrections and upstream failures. Setting either limit to zero pauses hosted inference. The limits count requests. Token costs vary with request length.
 
-By default, counters are local to a server process and reset on restart. **For a public serverless deployment, configure both Redis settings to enforce one shared allowance.** If the configured counter is unavailable, hosted requests pause. The counter receives time windows and counts only. Consider a per-IP firewall rule for the three POST routes so a single person cannot easily exhaust the shared allowance.
+By default, counters are local to a server process and reset on restart. **For a public serverless deployment, configure both Redis settings to enforce one shared allowance.** When connected through Vercel Marketplace, the app automatically recognizes the equivalent `KV_REST_API_URL` and `KV_REST_API_TOKEN` pair. If the configured counter is unavailable, hosted requests pause. The counter receives time windows and counts only. Consider a per-IP firewall rule for the three POST routes so a single person cannot easily exhaust the shared allowance.
 
 ## How it works
 

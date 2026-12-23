@@ -47,6 +47,8 @@ beforeEach(() => {
   process.env.METAFORGE_CALLS_PER_DAY = '1000';
   delete process.env.UPSTASH_REDIS_REST_URL;
   delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  delete process.env.KV_REST_API_URL;
+  delete process.env.KV_REST_API_TOKEN;
   // Legacy defaults and server OpenAI keys must never influence billing.
   process.env.DEFAULT_PROVIDER = 'poe';
   process.env.OPENAI_API_KEY = 'sk-proj-' + 's'.repeat(42);
